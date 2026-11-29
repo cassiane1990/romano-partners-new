@@ -1315,6 +1315,36 @@ body:has(#login:not(.hidden)) #app{display:none!important;visibility:hidden!impo
 }
 @media screen and (max-width:390px){#login .romano-entry-main{padding-left:9px!important;padding-right:9px!important}#login .romano-profile-grid{gap:9px!important}#login .romano-profile-card{padding-left:6px!important;padding-right:6px!important}#login .romano-profile-photo{height:112px!important}}
 </style>
+
+<style id="romano-mobile-side-by-side-correction">
+/* Phone: keep login on the LEFT and role cards on the RIGHT, as explicitly requested */
+@media screen and (max-width:720px){
+ #login.romano-entry{width:100vw!important;max-width:100vw!important;overflow-x:hidden!important}
+ #login .romano-entry-shell{display:grid!important;grid-template-columns:minmax(0,43%) minmax(0,57%)!important;grid-template-rows:auto!important;flex-direction:initial!important;align-items:stretch!important;width:100vw!important;max-width:100vw!important;min-width:0!important;min-height:100svh!important;overflow:hidden!important;background:#f7ead8!important}
+ #login .romano-entry-brand{grid-column:1!important;grid-row:1!important;order:initial!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;padding:14px 8px!important;border:0!important;border-right:1px solid #d7a44d!important;border-bottom:0!important;box-shadow:none!important;align-self:stretch!important}
+ #login .romano-entry-brand-inner{width:100%!important;max-width:none!important;margin:0 auto!important}
+ #login .romano-entry-main{grid-column:2!important;grid-row:1!important;order:initial!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;padding:14px 6px!important;align-self:stretch!important}
+ #login .romano-entry-heading{margin:0 0 10px!important}
+ #login .romano-entry-heading h1{font-size:clamp(17px,4.4vw,24px)!important;line-height:1.15!important}
+ #login .romano-entry-heading p{font-size:10px!important;line-height:1.3!important}
+ #login .romano-profile-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;width:100%!important;max-width:none!important;margin:0!important}
+ #login .romano-profile-card{width:100%!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:0 3px 7px!important;border-radius:12px!important;overflow:hidden!important}
+ #login .romano-profile-photo{width:calc(100% + 6px)!important;height:clamp(74px,19vw,115px)!important;margin:0 -3px!important;max-width:none!important;overflow:hidden!important;border-radius:11px 11px 8px 8px!important}
+ #login .romano-profile-photo img{width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;object-position:center 20%!important;transform:none!important}
+ #login .romano-profile-card strong{font-size:clamp(10px,2.8vw,13px)!important;line-height:1.15!important;margin:5px 2px 3px!important}
+ #login .romano-profile-card small{font-size:clamp(8px,2.2vw,10px)!important;line-height:1.2!important;padding:0 2px!important}
+ #login .romano-profile-arrow{width:28px!important;height:25px!important;margin-top:5px!important;font-size:16px!important}
+ #login .romano-entry-brand h2{font-size:clamp(16px,4vw,21px)!important;line-height:1.15!important}
+ #login .romano-entry-brand p{font-size:clamp(10px,2.7vw,12px)!important;line-height:1.35!important}
+ #login .romano-entry-form input{font-size:14px!important;min-width:0!important}
+ #login .romano-entry-submit{font-size:15px!important;height:44px!important}
+ #login .romano-entry-biometrics{gap:5px!important}
+ #login .romano-entry-biometrics button{font-size:10px!important;min-height:52px!important;padding:4px!important}
+ #login .romano-entry-biometrics button span{font-size:17px!important}
+ #login .romano-entry-footer{display:none!important}
+}
+@media screen and (max-width:390px){#login .romano-entry-shell{grid-template-columns:minmax(0,42%) minmax(0,58%)!important}#login .romano-entry-brand{padding:10px 6px!important}#login .romano-entry-main{padding:10px 5px!important}#login .romano-profile-grid{gap:5px!important}}
+</style>
 </head>
 <body>
 <div id="login" class="login romano-entry">
