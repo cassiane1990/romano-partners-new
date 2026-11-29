@@ -1345,6 +1345,17 @@ body:has(#login:not(.hidden)) #app{display:none!important;visibility:hidden!impo
 }
 @media screen and (max-width:390px){#login .romano-entry-shell{grid-template-columns:minmax(0,42%) minmax(0,58%)!important}#login .romano-entry-brand{padding:10px 6px!important}#login .romano-entry-main{padding:10px 5px!important}#login .romano-profile-grid{gap:5px!important}}
 </style>
+
+<style id="romano-mobile-role-tap-fix">
+@media screen and (max-width:720px){
+ #login .romano-entry-shell,#login .romano-entry-main,#login .romano-profile-grid{position:relative!important;z-index:20!important}
+ #login .romano-profile-card{position:relative!important;z-index:30!important;pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+ #login .romano-profile-card *{pointer-events:none!important}
+ #login .romano-profile-card:before,#login .romano-profile-card:after,#login .romano-profile-photo:before,#login .romano-profile-photo:after{pointer-events:none!important}
+ #login .romano-profile-card .romano-profile-arrow{pointer-events:none!important}
+ #login .romano-entry-brand{position:relative!important;z-index:5!important}
+}
+</style>
 </head>
 <body>
 <div id="login" class="login romano-entry">
