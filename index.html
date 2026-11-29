@@ -1341,6 +1341,16 @@ button.primary,.primary{min-height:48px;border-radius:var(--rpc-button-radius)}
 /* Keep login and authenticated application mutually exclusive. */
 #login:not(.hidden)~#app{display:none!important}
 </style>
+<style id="romano-auth-exclusive-final">
+/* Exclusive authentication/app visibility: prevent both screens from appearing simultaneously. */
+body:has(#login:not(.hidden)) #app,
+body:has(#recovery:not(.hidden)) #app,
+body:has(#mfa:not(.hidden)) #app{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body:has(#app:not(.hidden)) #login,
+body:has(#app:not(.hidden)) #recovery,
+body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#app.hidden,#login.hidden,#recovery.hidden,#mfa.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+</style>
 </head>
 <body>
 <div id="login" class="login romano-entry">
