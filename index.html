@@ -3964,12 +3964,12 @@ async function renderCleaningTimerPanel(service,id){
  if(!isCleaningServiceType(service.service_type))return "";
  const results=await Promise.all([
   sb.from("cleaning_service_timers").select("*").eq("service_id",id).maybeSingle(),
-  sb.from("service_team_assignments").select("employee_profile_id").eq("service_id",id),
-  sb.from("employee_profiles").select("id").eq("profile_id",currentUser.id).eq("active",true).maybeSingle(),
+  sb.from("service_team_assignments").select("employee_profile_id,company_id").eq("service_id",id).eq("company_id",currentProfile.company_id),
+  sb.from("employee_profiles").select("id,company_id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).eq("active",true).maybeSingle(),
   sb.from("cleaning_timer_extension_requests").select("id,minutes,reason,status").eq("service_id",id).order("created_at",{ascending:false})
  ]);
  const timer=results[0].data, ownProfile=results[2].data;
- const teamMember=!!ownProfile&&(results[1].data||[]).some(a=>a.employee_profile_id===ownProfile.id);
+ const teamMember=!!ownProfile&&(results[1].data||[]).some(a=>a.employee_profile_id===ownProfile.id&&a.company_id===currentProfile.company_id);
  const worker=["employee","maintenance_technician"].includes(role())&&(service.assigned_employee_id===currentUser.id||teamMember);
  window.__romanoCleaningTeamMember=worker;
  const manager=["admin","supervisor"].includes(role());
