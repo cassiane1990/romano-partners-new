@@ -3970,12 +3970,15 @@ async function renderCleaningTimerPanel(service,id){
  ]);
  const timer=results[0].data, ownProfile=results[2].data;
  const teamMember=!!ownProfile&&(results[1].data||[]).some(a=>a.employee_profile_id===ownProfile.id);
- const worker=role()==="employee"&&(service.assigned_employee_id===currentUser.id||teamMember);
+ const worker=["employee","maintenance_technician"].includes(role())&&(service.assigned_employee_id===currentUser.id||teamMember);
  window.__romanoCleaningTeamMember=worker;
  const manager=["admin","supervisor"].includes(role());
  if(!worker&&!manager)return "";
  const requests=results[3].data||[];
  let html='<div class="panel" style="margin-top:12px;border:1px solid #d8c6a5"><div class="panel-head"><div><h3>⏱ Cronómetro compartido</h3><div class="muted">Un único tiempo para todo el equipo</div></div></div>';
+ if(service.status==="scheduled"&&worker&&!service.accepted_at){
+  html+='<div class="actions"><button class="btn gold" onclick="acceptAssignedService(\''+id+'\')">ACEITAR PEDIDO · INICIAR SERVIÇO</button></div>';
+ }
  if(timer){
   html+='<div id="romanoCleaningTimerDisplay" style="font-size:38px;font-weight:800;text-align:center;padding:14px;color:#9b7436;font-variant-numeric:tabular-nums">--:--</div><div class="muted">'+Number(timer.base_minutes)+' min base + '+Number(timer.extra_minutes||0)+' min adicionales aprobados · '+(timer.status==="finished"?"Finalizado":"En marcha")+'</div>';
   if(timer.status==="running"&&worker)html+='<div class="actions"><button class="btn gold" onclick="finishCleaningTimer(\''+id+'\')">PARAR CRONÓMETRO</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',5)">+5 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',10)">+10 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',15)">+15 min</button></div>';
