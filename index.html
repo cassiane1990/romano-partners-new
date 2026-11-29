@@ -1336,6 +1336,11 @@ button.primary,.primary{min-height:48px;border-radius:var(--rpc-button-radius)}
 }
 @media screen and (max-width:390px){#login .romano-entry-shell{grid-template-columns:minmax(0,40%) minmax(0,60%)!important}#login .romano-entry-brand,#login .romano-entry-main{padding:7px!important}#login .romano-profile-grid{gap:4px!important}#login .romano-profile-photo{height:74px!important}}
 </style>
+
+<style id="romano-login-app-exclusive-visibility">
+/* Keep login and authenticated application mutually exclusive. */
+#login:not(.hidden)~#app{display:none!important}
+</style>
 </head>
 <body>
 <div id="login" class="login romano-entry">
