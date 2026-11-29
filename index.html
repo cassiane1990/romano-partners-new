@@ -6197,6 +6197,16 @@ function printMonthlyInvoiceSummary(){
 }
 @media(max-width:390px){.romano-entry-main{padding-left:9px!important;padding-right:9px!important}.romano-profile-grid{gap:9px!important}.romano-profile-card small{font-size:10px!important}}
 </style>
+
+<script id="romano-mobile-login-interaction-repair">
+(()=>{
+ const root=document.getElementById('login');if(!root)return;
+ const activate=(card)=>{if(!card)return;const role=card.dataset.loginRole;if(!role)return;try{setRomanoLoginRole(role)}catch(e){window.__romanoSelectedLoginRole=role;document.querySelectorAll('.romano-profile-card').forEach(x=>x.setAttribute('aria-pressed',String(x===card)));const lbl=document.getElementById('selectedRoleLabel');if(lbl)lbl.textContent='ACESSO SELECIONADO · '+role.toUpperCase();['email','password','romanoLoginSubmit','passkeyLoginBtn','passkeyLoginFingerprint'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false})}};
+ root.addEventListener('click',e=>{const card=e.target.closest('.romano-profile-card');if(card){e.preventDefault();activate(card)}},true);
+ root.querySelectorAll('.romano-profile-card').forEach(card=>{card.onclick=()=>activate(card);card.addEventListener('touchend',()=>activate(card),{passive:true})});
+ const submit=document.getElementById('romanoLoginSubmit');if(submit){submit.disabled=false;submit.style.pointerEvents='auto';submit.addEventListener('click',()=>{const f=document.getElementById('loginForm');if(f&&typeof f.requestSubmit==='function')f.requestSubmit()})}
+})();
+</script>
 </body></html>');w.document.close();w.print();
 }
 function emailMonthlyInvoiceSummary(){
