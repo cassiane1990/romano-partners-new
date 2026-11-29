@@ -6114,6 +6114,29 @@ function printMonthlyInvoiceSummary(){
  .romano-entry-heading{margin-bottom:15px}
 }
 </style>
+
+<style id="romano-phone-layout-fix-2026">
+/* Real phone layout: eliminate desktop-width overflow and stack login above role cards */
+@media(max-width:720px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ .romano-entry,.romano-entry-shell{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+ .romano-entry-shell{display:flex!important;flex-direction:column!important;min-height:100svh;background:#f7ead8!important}
+ .romano-entry-brand{order:1!important;width:100%!important;max-width:100%;box-sizing:border-box;border-right:0!important;border-top:0!important;border-bottom:2px solid #d7a44d;padding:22px 14px 24px!important;box-shadow:none!important}
+ .romano-entry-brand:after{display:none!important}
+ .romano-entry-brand-inner{width:100%;max-width:440px;margin:0 auto}
+ .romano-entry-main{order:2!important;width:100%!important;max-width:100%;box-sizing:border-box;min-width:0;padding:24px 12px 28px!important;background-position:center}
+ .romano-entry-heading{margin:0 0 18px!important}
+ .romano-profile-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;max-width:100%!important;gap:12px!important}
+ .romano-profile-card{box-sizing:border-box;width:100%;min-width:0;min-height:0;padding:0 8px 12px!important;border-radius:18px!important;overflow:hidden!important}
+ .romano-profile-photo{height:clamp(120px,38vw,165px)!important;width:calc(100% + 16px)!important;margin:0 -8px!important;border-radius:17px 17px 12px 12px!important}
+ .romano-profile-photo .romano-role-photo{width:100%;height:100%;object-fit:cover;object-position:center 20%;transform:none!important}
+ .romano-profile-card strong{font-size:clamp(14px,4vw,17px)!important;line-height:1.2;margin:9px 0 6px!important}
+ .romano-profile-card small{font-size:clamp(10px,3vw,12px)!important;line-height:1.35}
+ .romano-profile-arrow{width:40px;height:32px;font-size:21px;margin-top:10px}
+ .romano-entry-features{grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%;max-width:100%;margin-top:22px!important}
+}
+@media(max-width:390px){.romano-entry-main{padding-left:9px!important;padding-right:9px!important}.romano-profile-grid{gap:9px!important}.romano-profile-card small{font-size:10px!important}}
+</style>
 </body></html>');w.document.close();w.print();
 }
 function emailMonthlyInvoiceSummary(){
