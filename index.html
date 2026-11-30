@@ -3011,10 +3011,12 @@ async function deleteProperty(id){
 async function deleteEmployee(id){
  if(!canManage()||!id)return;
  if(demoMode){const i=DEMO_EMPLOYEES.findIndex(x=>x.id===id);if(i<0){toast("Funcionario no encontrado.");return}if(!confirm("¿Eliminar este funcionario ficticio?"))return;DEMO_EMPLOYEES.splice(i,1);renderEmployees();toast("Funcionario eliminado.");return}
- const q=await sb.from("employee_profiles").select("full_name,employee_code").eq("id",id).eq("company_id",currentProfile.company_id).single();if(q.error){toast(q.error.message);return}
- if(!confirm("¿Eliminar la ficha de "+(q.data?.full_name||q.data?.employee_code||"funcionario")+"? Esta acción no se puede deshacer."))return;
- const r=await sb.from("employee_profiles").delete().eq("id",id).eq("company_id",currentProfile.company_id);if(r.error){toast("No se puede eliminar este funcionario: "+r.error.message);return}
- toast("Funcionario eliminado.");await renderEmployees();
+ const q=await sb.from("employee_profiles").select("full_name,employee_code,profile_id").eq("id",id).eq("company_id",currentProfile.company_id).maybeSingle();if(q.error||!q.data){toast(q.error?.message||"Funcionario no encontrado.");return}
+ if(!confirm("¿Retirar "+(q.data.full_name||q.data.employee_code||"este funcionario")+" do app? O acesso será desativado e os registos históricos preservados."))return;
+ const r=await sb.from("employee_profiles").update({active:false,updated_at:new Date().toISOString()}).eq("id",id).eq("company_id",currentProfile.company_id);
+ if(r.error){toast("Não foi possível retirar o funcionário: "+r.error.message);return}
+ if(q.data.profile_id){const p=await sb.from("profiles").update({active:false,updated_at:new Date().toISOString()}).eq("id",q.data.profile_id).eq("company_id",currentProfile.company_id);if(p.error){toast("Ficha desativada, mas não foi possível desativar o acesso: "+p.error.message);await renderEmployees();return}}
+ toast("Funcionário retirado e acesso desativado. Histórico preservado.");await renderEmployees();
 }
 async function deleteService(id){
  if(!canManage()||!id)return;
