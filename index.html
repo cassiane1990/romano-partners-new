@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-service-ficha-premium-v58">
+<head><meta name="romano-build" content="2026-12-01-romano-service-ficha-premium-v59">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -3680,19 +3680,12 @@ function renderClientCleaningApproval(service,media,approval){
 
 function renderCleaningFlow(service,checklist,media){
  if(!isCleaningServiceType(service.service_type))return "";
- const own=role()==="employee"&&(service.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true);
- const reviewer=["admin","supervisor"].includes(role());
- const photos=media.filter(m=>["photo","image","video"].includes(String(m.media_type||"").toLowerCase()));
- let h='<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Comprovação da limpeza</h3><div class="muted">Anexe as fotos do serviço. Não é necessário preencher checklist.</div></div><span class="pill">'+photos.length+' fotos</span></div>';
- if(own){
-   if(service.status==="supervision_pending")h+='<div class="notice">✓ Fotos enviadas. Aguardando supervisão.</div>';
-   else if(service.status==="completed")h+='<div class="notice">✓ Limpeza finalizada pelo Supervisor/Administrador.</div>';
-   else h+='<div class="muted" style="margin-top:7px">'+(photos.length>=5?'✓ Evidências suficientes. Finalize o cronómetro; depois aparecerá um único botão para solicitar supervisão.':'Adicione pelo menos 5 fotos ou vídeos ('+photos.length+'/5).')+'</div>';
+ // Keep supervisor approval, but remove the redundant cleaning-proof panel.
+ if(["admin","supervisor"].includes(role())&&service.status==="supervision_pending"){
+  const photos=media.filter(m=>["photo","image","video"].includes(String(m.media_type||"").toLowerCase()));
+  return '<div class="notice" style="margin-top:12px">Fotos anexadas: '+photos.length+'. Confirme a supervisão para finalizar a limpeza.</div><div class="actions" style="margin-top:10px"><button class="btn gold" type="button" onclick="reviewAllAndApproveCleaning(&#39;'+service.id+'&#39;)">✓ SUPERVISIONAR · FINALIZAR LIMPEZA</button></div>';
  }
- if(reviewer&&service.status==="supervision_pending"){
-   h+='<div class="notice" style="margin-top:10px">Fotos anexadas: '+photos.length+'. Confirme a supervisão para finalizar a limpeza.</div><div class="actions" style="margin-top:10px"><button class="btn gold" type="button" onclick="reviewAllAndApproveCleaning(\''+service.id+'\')">✓ SUPERVISIONAR · FINALIZAR LIMPEZA</button></div>';
- }
- return h+"</div>";
+ return "";
 }
 function renderMaintenanceEmployeeFlow(x,media=[]){
  if(role()!=="maintenance_technician"||x.assigned_employee_id!==currentUser.id||isCleaningServiceType(x.service_type)||["completed","cancelled","approved","supervised","rejected"].includes(x.status))return "";
