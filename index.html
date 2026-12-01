@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-profile-row-v66">
+<head><meta name="romano-build" content="2026-12-01-romano-notifications-premium-v67">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -1370,6 +1370,62 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
  #login .romano-profile-card strong{font-size:clamp(10px,1.05vw,16px)!important;line-height:1.2!important}
  #login .romano-profile-card small{font-size:clamp(8px,.8vw,12px)!important;line-height:1.25!important}
 }
+</style>
+
+<style id="romano-notifications-premium-v67">
+.rpc-notif-page{--rn-gold:#bd8b39;--rn-brown:#4a321d;--rn-ink:#28231d;--rn-muted:#81796f;max-width:1600px;margin:0 auto;padding:clamp(14px,2vw,28px);background:linear-gradient(145deg,#fffaf3,#f6ecde);border:1px solid #eadbc6;border-radius:26px;box-shadow:0 12px 34px #5037190b;color:var(--rn-ink)}
+.rpc-notif-heading{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:4px 2px 22px;border-bottom:1px solid #eadcc9}
+.rpc-notif-eyebrow{font-size:9px;font-weight:800;letter-spacing:2px;color:#a27a3c;margin-bottom:8px}
+.rpc-notif-heading h2{font:700 clamp(23px,2.4vw,34px) Georgia,serif;color:#382817;margin:0;display:flex;align-items:center;gap:12px}
+.rpc-notif-heading h2 span{color:#bd8b39;font-size:35px}
+.rpc-notif-heading p{margin:7px 0 0;color:#786e62;font-size:13px}
+.rpc-notif-search{display:flex;align-items:center;gap:9px;min-width:min(330px,38%);padding:10px 14px;border:1px solid #dfcfb9;border-radius:999px;background:#fffaf4;color:#a27a3c}
+.rpc-notif-search input{border:0;outline:0;background:transparent;width:100%;min-width:0;color:#44372a;font:inherit;font-size:12px}
+.rpc-notif-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}
+.rpc-notif-stat{display:flex;align-items:center;gap:13px;min-height:84px;padding:14px 17px;border:1px solid #e8dac8;border-radius:18px;background:linear-gradient(145deg,#fffdf9,#f8f0e5);box-shadow:0 3px 10px #60441b0b}
+.rpc-notif-stat.featured{border-color:#d6ad68;background:linear-gradient(120deg,#fff8eb,#efd5a8)}
+.rpc-notif-stat-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border-radius:50%;background:#f4e7d2;color:#a87624;font-size:24px}
+.rpc-notif-stat strong{display:block;font:700 29px Georgia,serif;color:#5a3b17;line-height:1}
+.rpc-notif-stat small{display:block;margin-top:5px;color:#786a58;font-size:12px}
+.rpc-notif-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #eee1d0;border-radius:18px;background:#fffaf4}
+.rpc-notif-tabs{display:flex;flex-wrap:wrap;gap:7px}
+.rpc-notif-tab{border:1px solid transparent;border-radius:999px;padding:9px 13px;background:#f7f0e6;color:#574630;font:600 12px inherit;cursor:pointer}
+.rpc-notif-tab span{color:#9e742f;margin-right:4px}
+.rpc-notif-tab i{font-style:normal;font-size:10px;color:#9b8c79;margin-left:4px}
+.rpc-notif-tab.active{background:linear-gradient(135deg,#bd8b39,#a97525);color:#fff;box-shadow:0 4px 10px #a9752530}
+.rpc-notif-tab.active span,.rpc-notif-tab.active i{color:#fff}
+.rpc-notif-enable{white-space:nowrap;border:1px solid #dfc9a9;border-radius:12px;background:#fffaf3;color:#5b4325;padding:10px 13px;font-weight:700;cursor:pointer}
+.rpc-notif-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 4px 10px}
+.rpc-notif-list-head strong{display:block;font:700 17px Georgia,serif;color:#46321c}
+.rpc-notif-list-head small{display:block;color:#938575;font-size:11px;margin-top:3px}
+.rpc-notif-clear{border:1px solid #dcbf93;border-radius:11px;background:#fffaf2;color:#79531f;padding:9px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.rpc-notif-list{display:grid;gap:11px}
+.rpc-notif-card{display:grid;grid-template-columns:22px 48px minmax(0,1fr) auto;align-items:center;gap:13px;position:relative;padding:16px 17px;border:1px solid #e8ddcf;border-left:4px solid #c18b36;border-radius:18px;background:linear-gradient(110deg,#fffefa,#fbf5ec);box-shadow:0 4px 12px #5037190c;transition:box-shadow .2s,transform .2s}
+.rpc-notif-card:hover{box-shadow:0 8px 20px #50371916;transform:translateY(-1px)}
+.rpc-notif-card.red{border-left-color:#c92f2f}.rpc-notif-card.green{border-left-color:#3a9a54}.rpc-notif-card.slate{border-left-color:#82909b}
+.rpc-notif-card.is-read{opacity:.76}
+.rpc-notif-select input,.rpc-notif-bulk input{accent-color:#ad7b2e;width:16px;height:16px;cursor:pointer}
+.rpc-notif-symbol{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#f5ead7;color:#9c6c20;font-size:23px}
+.rpc-notif-card.red .rpc-notif-symbol{background:#fff0ee;color:#c22e2e}.rpc-notif-card.green .rpc-notif-symbol{background:#eaf5e8;color:#39894a}
+.rpc-notif-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rpc-notif-title-row strong{font:700 17px Georgia,serif;color:#332719}
+.rpc-notif-new,.rpc-notif-read{font-size:9px;letter-spacing:.4px;font-weight:800;padding:5px 9px;border-radius:999px;background:#fde7e3;color:#bd3029}
+.rpc-notif-read{background:#eee9e1;color:#82796d}
+.rpc-notif-content p{margin:5px 0 7px;color:#6e665d;font-size:12px;line-height:1.45}
+.rpc-notif-meta{display:flex;gap:8px;align-items:center;color:#8b8073;font-size:10px}
+.rpc-notif-action{margin-top:9px;border:0;background:transparent;padding:0;color:#94651f;font-size:10px;font-weight:800;cursor:pointer}
+.rpc-notif-action b{font-size:16px;margin-left:5px}
+.rpc-notif-open{white-space:nowrap;border:1px solid #d6a858;border-radius:11px;background:#fff8eb;color:#714b16;padding:10px 14px;font-weight:700;font-size:11px;cursor:pointer}
+.rpc-notif-open b{font-size:16px;margin-left:8px}
+.rpc-notif-bulk{display:flex;align-items:center;gap:14px;margin-top:16px;padding:13px 8px;border-top:1px solid #e8d9c6;color:#4f402e;font-size:12px}
+.rpc-notif-bulk label{display:flex;align-items:center;gap:8px;font-weight:700}
+.rpc-notif-bulk>span{color:#9a8b78;font-size:11px}
+.rpc-notif-bulk>div{display:flex;gap:9px;margin-left:auto}
+.rpc-notif-bulk button{border:1px solid #ddc69f;border-radius:11px;background:#fffaf2;color:#64471e;padding:10px 14px;font-size:11px;font-weight:700;cursor:pointer}
+.rpc-notif-bulk button.danger{border-color:#e8aaa2;background:#fff3f1;color:#b12c26}
+.rpc-notif-empty{padding:42px;text-align:center;border:1px dashed #dcc9ad;border-radius:16px;color:#897c6c;background:#fffaf3}
+@media(max-width:900px){.rpc-notif-toolbar{align-items:flex-start;flex-direction:column}.rpc-notif-stats{gap:8px}.rpc-notif-stat{padding:11px}.rpc-notif-card{grid-template-columns:20px 40px minmax(0,1fr)}.rpc-notif-symbol{width:40px;height:40px}.rpc-notif-open{grid-column:3;justify-self:start}}
+@media(max-width:620px){.rpc-notif-page{padding:12px;border-radius:16px}.rpc-notif-heading{align-items:flex-start;flex-direction:column}.rpc-notif-search{min-width:0;width:100%;box-sizing:border-box}.rpc-notif-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rpc-notif-stat{min-height:68px}.rpc-notif-stat-icon{width:38px;height:38px;flex-basis:38px;font-size:19px}.rpc-notif-stat strong{font-size:23px}.rpc-notif-tab{padding:8px 10px;font-size:10px}.rpc-notif-enable{width:100%}.rpc-notif-card{grid-template-columns:18px 36px minmax(0,1fr);gap:9px;padding:12px 10px}.rpc-notif-symbol{width:36px;height:36px;font-size:18px}.rpc-notif-title-row strong{font-size:14px}.rpc-notif-content p{font-size:11px}.rpc-notif-open{grid-column:3}.rpc-notif-bulk{flex-wrap:wrap}.rpc-notif-bulk>div{width:100%;margin-left:0}.rpc-notif-bulk button{flex:1;padding:9px 7px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -5512,22 +5568,94 @@ function enableNotificationSwipe(){
   el.addEventListener("touchend",async()=>{if(!moving)return;moving=false;const m=el.style.transform.match(/-?[0-9.]+/);const x=m?parseFloat(m[0]):0;if(x<=-70&&el.dataset.id){await deleteSingleNotification(el.dataset.id)}else{el.style.transform="";el.style.opacity=""}});
  });
 }
-async function renderNotifications(){
- const r=await sb.from("notifications").select("id,title,body,severity,read_at,created_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
- if(r.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';return}
- const rows=r.data||[],unread=rows.filter(x=>!x.read_at).length,readCount=rows.filter(x=>!!x.read_at).length;
- rows.forEach(x=>{if(x.title&&/novo serviço/i.test(x.title))x.title=String(x.title).replace(/\s*[·•-]?\s*5 minutos para aceitar/ig,"");if(x.body)x.body=String(x.body).replace(/\s*·?\s*resposta antes de\s*\d{1,2}:\d{2}/ig,"");});
- $("content").innerHTML='<div class="panel"><div class="panel-head"><div><h3>Centro de alertas</h3><div class="muted">'+unread+' sin leer · '+rows.length+' en historial</div></div><div class="actions" style="width:100%;justify-content:flex-end"><span class="pill">'+(unread?"🔴 "+unread+" nuevas":"✓ Todo leído")+'</span><button class="btn gold" onclick="enableBrowserNotifications()">🔔 Activar notificaciones</button></div><div class="actions" style="width:100%;justify-content:flex-end;margin-top:8px"><button class="btn" style="min-height:42px;font-weight:700;border-color:#c59643;background:#fffaf1" onclick="deleteReadNotifications()">🗑️ Eliminar notificaciones leídas'+(readCount?" ("+readCount+")":"")+'</button></div></div>'+(rows.length?rows.map(x=>{
-   const t=String(x.title||"").toLowerCase();
-   const isMessage=/nuevo mensaje/.test(t)||/💬/.test(String(x.title||""));
-   const isEmployeeAssignment=["employee","maintenance_technician"].includes(role())&&/nuevo servicio.*aceptaci[oó]n requerida/.test(t);
-   const isPendingService=["admin","supervisor"].includes(role())&&/servicio sin aceptar/.test(t);
-   const action=(isMessage||isEmployeeAssignment||isPendingService||(/novo serviço|novo pedido de serviço|adelanto|check-in|incid[eê]ncia|emergencia/.test(t)&&["admin","supervisor"].includes(role())));
-   const label=isMessage?"💬 ABRIR CHAT":isEmployeeAssignment?"✓ ACEPTAR SERVICIO":isPendingService?"✓ ACEPTAR Y DESIGNAR":/nova incidência no arquivo/.test(t)?"📁 ABRIR INCIDÊNCIA":/novo serviço|novo pedido de serviço/.test(t)?"✓ ABRIR PEDIDO":/incid[eê]ncia|emergencia/.test(t)?"✓ ACEPTAR COMO RECIBIDO":/adelanto|check-in/.test(t)?"✓ ABRIR PEDIDO":"";
-   const urgent=String(x.severity||"").toLowerCase()==="critical"||/urgencia 24h|🚨/i.test(String(x.title||""));
-   const serviceKind=/mantenimiento/i.test(String(x.title||""))?"🔧 MANTENIMIENTO":/limpieza/i.test(String(x.title||""))?"🧹 LIMPIEZA":"";
-   return '<div class="panel" data-notification-swipe="1" data-id="'+esc(x.id)+'" data-read="'+(x.read_at?"1":"0")+'" style="margin-top:10px;cursor:pointer;touch-action:pan-y;transition:transform .18s,opacity .18s;'+(urgent?'border:2px solid #b00020;background:#fff4f3;box-shadow:0 6px 18px #b0002030;':'')+(x.read_at?"opacity:.68":(!urgent?"border-color:#c59643;box-shadow:0 4px 14px #b7893f18":""))+'" onclick="openNotification(\''+esc(x.id)+'\',\''+esc(x.title||"")+'\',\''+esc(x.body||"")+'\')"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><strong>'+esc(x.title||"Nueva alerta")+'</strong>'+(!x.read_at?'<span class="pill" style="background:'+(urgent?'#b00020;color:#fff':'#fbe5e3;color:#a52b25')+'">'+(urgent?'🚨 URGENTE':'NUEVA')+'</span>':'')+'</div><div style="margin-top:5px;font-weight:800">'+serviceKind+'</div><div class="muted">'+esc(x.body||"")+'</div><small>'+esc(x.severity||"info")+' · '+esc(romanoMadridLabel(x.created_at))+(x.read_at?" · Leída":" · Sin leer")+'</small>'+(action&&!x.read_at?'<div class="actions" style="margin-top:12px"><button class="btn gold" '+(urgent?'style="background:#b00020;border-color:#b00020" ':'')+'onclick="event.stopPropagation();notificationAction(\''+esc(x.id)+'\',\''+esc(x.title||"")+'\',\''+esc(x.body||"")+'\')">'+label+'</button></div>':'')+'</div>';
- }).join(""):'<div class="empty">No hay alertas.</div>')+'</div>';enableNotificationSwipe();
+let __rpcNotifRows=[],__rpcNotifFilter="all",__rpcNotifSearch="",__rpcNotifSelected=new Set();
+function rpcNotifCategory(x){
+ const t=String(x.title||"").toLowerCase(),b=String(x.body||"").toLowerCase();
+ if(/nuevo mensaje|mensaje|chat|💬/.test(t+" "+b))return "messages";
+ if(/incidencia|emergencia|urgencia|🚨|critical/.test(t+" "+b)||String(x.severity||"").toLowerCase()==="critical")return "incidents";
+ if(/limpieza|mantenimiento|servicio|check-in|check out|adelanto/.test(t+" "+b))return "services";
+ if(/sistema|actualiz|sincron|backup|seguridad/.test(t+" "+b))return "system";
+ return "services";
+}
+function rpcNotifIcon(x){
+ const c=rpcNotifCategory(x),t=String(x.title||"").toLowerCase();
+ if(c==="messages")return "▤";
+ if(c==="incidents")return "⚠";
+ if(c==="system")return "⚙";
+ if(/finaliz|complet|terminad/.test(t))return "✓";
+ if(/limpieza/.test(t))return "♢";
+ return "▦";
+}
+function rpcNotifCounts(rows){
+ const c={all:rows.length,services:0,cleaning:0,incidents:0,messages:0,system:0};
+ rows.forEach(x=>{const cat=rpcNotifCategory(x);c[cat]++;if(/limpieza/.test(String(x.title||"")+" "+String(x.body||"")))c.cleaning++});
+ return c;
+}
+function rpcNotifSetFilter(k){__rpcNotifFilter=k;rpcNotifPaint()}
+function rpcNotifSetSearch(v){__rpcNotifSearch=String(v||"").toLowerCase();rpcNotifPaint()}
+function rpcNotifSelectAll(v){
+ __rpcNotifSelected=new Set(v?__rpcNotifRows.filter(x=>rpcNotifVisible(x)).map(x=>x.id):[]);
+ rpcNotifPaint();
+}
+function rpcNotifVisible(x){
+ const cat=rpcNotifCategory(x),f=__rpcNotifFilter;
+ const categoryMatch=f==="all"||(f==="cleaning"?/limpieza/.test(String(x.title||"")+" "+String(x.body||"")):cat===f);
+ const q=__rpcNotifSearch;
+ return categoryMatch&&(!q||(String(x.title||"")+" "+String(x.body||"")+" "+String(x.severity||"")).toLowerCase().includes(q));
+}
+function rpcNotifToggleOne(id,checked){
+ if(checked)__rpcNotifSelected.add(id);else __rpcNotifSelected.delete(id);
+ const n=document.getElementById("rpcNotifSelectedCount");if(n)n.textContent=String(__rpcNotifSelected.size);
+}
+async function rpcNotifMarkSelected(){
+ const ids=[...__rpcNotifSelected];if(!ids.length){toast("Selecciona al menos una notificación.");return}
+ const r=await sb.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",currentUser.id).in("id",ids).is("read_at",null);
+ if(r.error){toast("No se pudieron marcar como leídas: "+r.error.message);return}
+ __rpcNotifSelected.clear();toast("Notificaciones marcadas como leídas.");await renderNotifications();
+}
+async function rpcNotifDeleteSelected(){
+ const ids=[...__rpcNotifSelected];if(!ids.length){toast("Selecciona al menos una notificación.");return}
+ if(!window.confirm("¿Eliminar las "+ids.length+" notificaciones seleccionadas? Esta acción no se puede deshacer."))return;
+ const r=await sb.from("notifications").delete().eq("recipient_id",currentUser.id).in("id",ids).select("id");
+ if(r.error){toast("No se pudieron eliminar: "+r.error.message);return}
+ __rpcNotifSelected.clear();toast("Notificaciones eliminadas ("+(r.data||[]).length+").");await renderNotifications();
+}
+function rpcNotifPaint(){
+ const rows=__rpcNotifRows,counts=rpcNotifCounts(rows),unread=rows.filter(x=>!x.read_at).length,read=rows.length-unread;
+ const visible=rows.filter(rpcNotifVisible),selected=__rpcNotifSelected.size;
+ const tabs=[["all","Todas",counts.all,"◉"],["services","Servicios",counts.services,"▦"],["cleaning","Limpieza",counts.cleaning,"♢"],["incidents","Incidencias",counts.incidents,"⚠"],["messages","Mensajes",counts.messages,"▤"],["system","Sistema",counts.system,"⚙"]];
+ let cards=visible.map(x=>{
+  const title=String(x.title||"Nueva notificación"),body=String(x.body||""),t=title.toLowerCase(),cat=rpcNotifCategory(x);
+  const isMessage=/nuevo mensaje/.test(t)||/💬/.test(title);
+  const isEmployeeAssignment=["employee","maintenance_technician"].includes(role())&&/nuevo servicio.*aceptaci[oó]n requerida/.test(t);
+  const isPendingService=["admin","supervisor"].includes(role())&&/servicio sin aceptar/.test(t);
+  const action=(isMessage||isEmployeeAssignment||isPendingService||(/novo serviço|novo pedido de serviço|adelanto|check-in|incid[eê]ncia|emergencia/.test(t)&&["admin","supervisor"].includes(role())));
+  const label=isMessage?"ABRIR CHAT":isEmployeeAssignment?"ACEPTAR SERVICIO":isPendingService?"ACEPTAR Y DESIGNAR":/nova incidência no arquivo/.test(t)?"ABRIR INCIDENCIA":/novo serviço|novo pedido de serviço/.test(t)?"ABRIR PEDIDO":/incid[eê]ncia|emergencia/.test(t)?"ACEPTAR COMO RECIBIDO":/adelanto|check-in/.test(t)?"ABRIR PEDIDO":"VER DETALLE";
+  const urgent=String(x.severity||"").toLowerCase()==="critical"||/urgencia 24h|🚨/i.test(title);
+  const done=/finaliz|complet|terminad/.test(t);
+  const accent=urgent?"red":done?"green":cat==="system"?"slate":"gold";
+  return '<article class="rpc-notif-card '+(x.read_at?'is-read ':'is-unread ')+accent+'" data-notification-swipe="1" data-id="'+esc(x.id)+'" data-read="'+(x.read_at?"1":"0")+'">'+
+   '<div class="rpc-notif-select"><input type="checkbox" aria-label="Seleccionar notificación" '+(__rpcNotifSelected.has(x.id)?"checked":"")+' onchange="rpcNotifToggleOne(\''+esc(x.id)+'\',this.checked)"></div>'+
+   '<div class="rpc-notif-symbol">'+rpcNotifIcon(x)+'</div><div class="rpc-notif-content">'+
+   '<div class="rpc-notif-title-row"><strong>'+esc(title)+'</strong>'+(!x.read_at?'<span class="rpc-notif-new">'+(urgent?"URGENTE":"NUEVA")+'</span>':'<span class="rpc-notif-read">LEÍDA</span>')+'</div>'+
+   '<p>'+esc(body)+'</p><div class="rpc-notif-meta"><span>▦ '+esc(romanoMadridLabel(x.created_at))+'</span><span>·</span><span>'+(x.read_at?"Leída":"Sin leer")+'</span></div>'+
+   (action&&!x.read_at?'<button class="rpc-notif-action" onclick="event.stopPropagation();notificationAction(\''+esc(x.id)+'\',\''+esc(title)+'\',\''+esc(body)+'\')">'+label+' <b>›</b></button>':'')+
+   '</div><button class="rpc-notif-open" aria-label="Abrir notificación" onclick="openNotification(\''+esc(x.id)+'\',\''+esc(title)+'\',\''+esc(body)+'\')">Ver detalle <b>›</b></button></article>';
+ }).join("");
+ $("content").innerHTML='<section class="rpc-notif-page">'+
+ '<header class="rpc-notif-heading"><div><div class="rpc-notif-eyebrow">ROMANO PROPERTY CARE · OPERACIONES</div><h2><span>♧</span> Centro de Notificaciones</h2><p>Todas las alertas, solicitudes y actualizaciones de la operación en tiempo real.</p></div><div class="rpc-notif-search"><span>⌕</span><input type="search" placeholder="Buscar en notificaciones..." value="'+esc(__rpcNotifSearch)+'" oninput="rpcNotifSetSearch(this.value)"></div></header>'+
+ '<div class="rpc-notif-stats">'+
+ '<div class="rpc-notif-stat featured"><span class="rpc-notif-stat-icon">♧</span><div><strong>'+unread+'</strong><small>Nuevas</small></div></div>'+
+ '<div class="rpc-notif-stat"><span class="rpc-notif-stat-icon">✓</span><div><strong>'+rows.filter(x=>!x.read_at&&/proceso|pendiente|scheduled|requested/i.test(String(x.title||"")+" "+String(x.body||""))).length+'</strong><small>En proceso</small></div></div>'+
+ '<div class="rpc-notif-stat"><span class="rpc-notif-stat-icon">☑</span><div><strong>'+read+'</strong><small>Leídas</small></div></div>'+
+ '<div class="rpc-notif-stat"><span class="rpc-notif-stat-icon">▣</span><div><strong>'+rows.length+'</strong><small>Histórico</small></div></div></div>'+
+ '<div class="rpc-notif-toolbar"><nav class="rpc-notif-tabs">'+tabs.map(([k,label,n,ic])=>'<button class="rpc-notif-tab '+(__rpcNotifFilter===k?'active':'')+'" onclick="rpcNotifSetFilter(\''+k+'\')"><span>'+ic+'</span> '+label+' <i>'+n+'</i></button>').join("")+'</nav>'+
+ '<button class="rpc-notif-enable" onclick="enableBrowserNotifications()">♧ Activar notificaciones</button></div>'+
+ '<div class="rpc-notif-list-head"><div><strong>Actividad reciente</strong><small>'+visible.length+' notificaciones mostradas</small></div><button class="rpc-notif-clear" onclick="deleteReadNotifications()">Eliminar leídas ('+read+')</button></div>'+
+ '<div class="rpc-notif-list">'+(cards||'<div class="rpc-notif-empty">No hay notificaciones en esta categoría.</div>')+'</div>'+
+ '<footer class="rpc-notif-bulk"><label><input type="checkbox" '+(visible.length&&visible.every(x=>__rpcNotifSelected.has(x.id))?"checked":"")+' onchange="rpcNotifSelectAll(this.checked)"> Seleccionar todo</label><span id="rpcNotifSelectedCount">'+selected+'</span><div><button onclick="rpcNotifMarkSelected()">✓ Marcar como leídas</button><button class="danger" onclick="rpcNotifDeleteSelected()">▤ Eliminar seleccionadas</button></div></footer>'+
+ '</section>';
+ enableNotificationSwipe();
 }
 
 async function changeRomanoPassword(){const current=$("securityCurrentPassword")?.value||"",next=$("securityNewPassword")?.value||"",confirm=$("securityConfirmPassword")?.value||"";if(!current||!next||!confirm){toast("Completa todos los campos.");return}if(next.length<8){toast("La nueva contraseña debe tener al menos 8 caracteres.");return}if(next!==confirm){toast("Las nuevas contraseñas no coinciden.");return}if(next===current){toast("La nueva contraseña debe ser diferente a la actual.");return}const reauth=await sb.auth.signInWithPassword({email:currentUser?.email||currentProfile?.email||"",password:current});if(reauth.error){toast("La contraseña actual no es correcta.");return}const r=await sb.auth.updateUser({password:next});if(r.error){toast(r.error.message);return}$("securityCurrentPassword").value="";$("securityNewPassword").value="";$("securityConfirmPassword").value="";toast("Contraseña guardada correctamente.")}
