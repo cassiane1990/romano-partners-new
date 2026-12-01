@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-notifications-premium-fix-v68">
+<head><meta name="romano-build" content="2026-12-01-romano-notification-details-v69">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -1426,6 +1426,11 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
 .rpc-notif-empty{padding:42px;text-align:center;border:1px dashed #dcc9ad;border-radius:16px;color:#897c6c;background:#fffaf3}
 @media(max-width:900px){.rpc-notif-toolbar{align-items:flex-start;flex-direction:column}.rpc-notif-stats{gap:8px}.rpc-notif-stat{padding:11px}.rpc-notif-card{grid-template-columns:20px 40px minmax(0,1fr)}.rpc-notif-symbol{width:40px;height:40px}.rpc-notif-open{grid-column:3;justify-self:start}}
 @media(max-width:620px){.rpc-notif-page{padding:12px;border-radius:16px}.rpc-notif-heading{align-items:flex-start;flex-direction:column}.rpc-notif-search{min-width:0;width:100%;box-sizing:border-box}.rpc-notif-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rpc-notif-stat{min-height:68px}.rpc-notif-stat-icon{width:38px;height:38px;flex-basis:38px;font-size:19px}.rpc-notif-stat strong{font-size:23px}.rpc-notif-tab{padding:8px 10px;font-size:10px}.rpc-notif-enable{width:100%}.rpc-notif-card{grid-template-columns:18px 36px minmax(0,1fr);gap:9px;padding:12px 10px}.rpc-notif-symbol{width:36px;height:36px;font-size:18px}.rpc-notif-title-row strong{font-size:14px}.rpc-notif-content p{font-size:11px}.rpc-notif-open{grid-column:3}.rpc-notif-bulk{flex-wrap:wrap}.rpc-notif-bulk>div{width:100%;margin-left:0}.rpc-notif-bulk button{flex:1;padding:9px 7px;font-size:10px}}
+</style>
+
+<style id="romano-notification-detail-v69">
+.rpc-notif-card{cursor:pointer}.rpc-notif-card button,.rpc-notif-card input{position:relative;z-index:2}
+.rpc-notif-detail{padding:8px 2px 2px}.rpc-notif-detail-top{display:flex;align-items:flex-start;gap:14px}.rpc-notif-detail-icon{width:52px;height:52px;display:grid;place-items:center;flex:0 0 52px;border-radius:16px;background:#f5ead7;color:#9c6c20;font-size:26px}.rpc-notif-detail-top small{font-size:10px;letter-spacing:1px;color:#98733b;font-weight:800}.rpc-notif-detail-top h3{margin:5px 0 7px;font:700 20px Georgia,serif;color:#382817}.rpc-notif-detail-state{display:inline-block;padding:4px 9px;border-radius:20px;background:#f2e8d9;color:#795a2d;font-size:9px;font-weight:800}.rpc-notif-detail-body{margin:18px 0;padding:17px;border:1px solid #eadbc6;border-radius:14px;background:#fffaf3;color:#514638;line-height:1.6;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.rpc-notif-detail-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -5548,16 +5553,26 @@ async function notificationAction(id,title,body){
 }
 
 async function openNotification(id,title,body){
- const t=String(title||"").toLowerCase();
- if(/nova incidência no arquivo/.test(t)){await notificationAction(id,title,body);return}
- if(/nuevo mensaje/.test(t)||/💬/.test(String(title||""))){
-   const opened=await openChatFromNotification(title,body);
-   if(opened){await markNotificationRead(id,false);return}
+ const row=__rpcNotifRows.find(x=>x.id===id)||{id,title,body};
+ const safeTitle=String(row.title||title||"Notificação");
+ const safeBody=String(row.body||body||"");
+ const created=row.created_at?romanoMadridLabel(row.created_at):"—";
+ const wasRead=!!row.read_at;
+ const category=rpcNotifCategory(row);
+ const isMessage=/nuevo mensaje|💬/i.test(safeTitle);
+ const isAction=/servicio sin aceptar|nuevo servicio.*aceptaci[oó]n requerida|nova incidência no arquivo|novo pedido de serviço|incid[eê]ncia|emergencia/i.test(safeTitle);
+ if(!wasRead){
+  const marked=await markNotificationRead(id,false);
+  if(!marked)return;
+  row.read_at=new Date().toISOString();
  }
- const opened=await markNotificationRead(id,false);
- if(!opened)return;
- // Las alertas de incidencias y emergencias también se abren aquí:
- // quedan marcadas como leídas y disponibles para eliminar con gesto lateral.
+ const actionButton=(isMessage||isAction)
+  ?'<button class="btn gold" onclick="closeModal();notificationAction(\''+esc(id)+'\',\''+esc(safeTitle)+'\',\''+esc(safeBody)+'\')">'+(isMessage?"Abrir conversa":"Abrir e tratar notificação")+' →</button>'
+  :'';
+ openModal("Detalhes da notificação",'<div class="rpc-notif-detail">'+
+  '<div class="rpc-notif-detail-top"><span class="rpc-notif-detail-icon">'+rpcNotifIcon(row)+'</span><div><small>'+esc(category.toUpperCase())+' · '+esc(created)+'</small><h3>'+esc(safeTitle)+'</h3><span class="rpc-notif-detail-state">LIDA</span></div></div>'+
+  '<div class="rpc-notif-detail-body">'+esc(safeBody||"Sem descrição adicional.")+'</div>'+
+  '<div class="rpc-notif-detail-actions">'+actionButton+'<button class="btn" onclick="closeModal()">Fechar</button></div></div>');
  await renderNotifications();
 }
 function enableNotificationSwipe(){
@@ -5667,6 +5682,13 @@ function rpcNotifPaint(){
  '<div class="rpc-notif-list">'+(cards||'<div class="rpc-notif-empty">No hay notificaciones en esta categoría.</div>')+'</div>'+
  '<footer class="rpc-notif-bulk"><label><input type="checkbox" '+(visible.length&&visible.every(x=>__rpcNotifSelected.has(x.id))?"checked":"")+' onchange="rpcNotifSelectAll(this.checked)"> Seleccionar todo</label><span id="rpcNotifSelectedCount">'+selected+'</span><div><button onclick="rpcNotifMarkSelected()">✓ Marcar como leídas</button><button class="danger" onclick="rpcNotifDeleteSelected()">▤ Eliminar seleccionadas</button></div></footer>'+
  '</section>';
+ document.querySelectorAll(".rpc-notif-card").forEach(card=>{
+  card.addEventListener("click",e=>{
+   if(e.target.closest("button,input"))return;
+   const x=__rpcNotifRows.find(n=>n.id===card.dataset.id);
+   if(x)openNotification(x.id,x.title,x.body);
+  });
+ });
  enableNotificationSwipe();
 }
 
