@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-notifications-premium-v67">
+<head><meta name="romano-build" content="2026-12-01-romano-notifications-premium-fix-v68">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -5567,6 +5567,18 @@ function enableNotificationSwipe(){
   el.addEventListener("touchmove",e=>{if(!moving)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dy)>Math.abs(dx)){moving=false;return}if(dx<0){el.style.transform="translateX("+Math.max(dx,-110)+"px)";el.style.opacity=String(Math.max(.45,1+dx/220))}},{passive:true});
   el.addEventListener("touchend",async()=>{if(!moving)return;moving=false;const m=el.style.transform.match(/-?[0-9.]+/);const x=m?parseFloat(m[0]):0;if(x<=-70&&el.dataset.id){await deleteSingleNotification(el.dataset.id)}else{el.style.transform="";el.style.opacity=""}});
  });
+}
+async function renderNotifications(){
+ const r=await sb.from("notifications").select("id,title,body,severity,read_at,created_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ if(r.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';return}
+ const rows=r.data||[];
+ rows.forEach(x=>{
+  if(x.title&&/novo serviço/i.test(x.title))x.title=String(x.title).replace(/\\s*[·•-]?\\s*5 minutos para aceitar/ig,"");
+  if(x.body)x.body=String(x.body).replace(/\\s*·?\\s*resposta antes de\\s*\\d{1,2}:\\d{2}/ig,"");
+ });
+ __rpcNotifRows=rows;
+ __rpcNotifSelected=new Set([...__rpcNotifSelected].filter(id=>rows.some(x=>x.id===id)));
+ rpcNotifPaint();
 }
 let __rpcNotifRows=[],__rpcNotifFilter="all",__rpcNotifSearch="",__rpcNotifSelected=new Set();
 function rpcNotifCategory(x){
