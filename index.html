@@ -5611,7 +5611,7 @@ function enableNotificationSwipe(){
  });
 }
 async function renderNotifications(){
- const r=await sb.from("notifications").select("id,title,body,severity,read_at,created_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ const r=await sb.from("notifications").select("id,title,body,severity,read_at,created_at,related_object_type,related_object_id").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
  if(r.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';return}
  const rows=r.data||[];
  rows.forEach(x=>{
