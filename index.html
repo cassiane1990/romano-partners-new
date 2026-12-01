@@ -3014,32 +3014,51 @@ function startRomanoMadridClock(){
 }
 async function refreshRomanoApp(){
  if(__romanoRefreshBusy)return;
- if(romanoHasUnsafeWorkInProgress()){window.__romanoUpdatePending=true;toast("Hay una actualización disponible. Guarde los cambios y cierre la ventana antes de actualizar.");return}
+ if(romanoHasUnsafeWorkInProgress()){window.__romanoUpdatePending=true;toast("Guarde los cambios y cierre la ventana antes de actualizar.");return}
  __romanoRefreshBusy=true;
+ const noticeButton=document.getElementById("romanoUpdateNow");
  const b=$("refreshAppBtn"),old=b?.textContent;
- if(b){b.disabled=true;b.textContent="↻ Buscando actualización…";}
+ if(b){b.disabled=true;b.textContent="↻ Instalando actualización…";}
+ if(noticeButton){noticeButton.disabled=true;noticeButton.textContent="A ATUALIZAR…";noticeButton.style.opacity=".7";}
  try{
   const response=await fetch("/version.json?manual="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
-  if(!response.ok)throw new Error("No se pudo comprobar la versión publicada.");
+  if(!response.ok)throw new Error("Não foi possível confirmar a versão publicada.");
   const data=await response.json();
   const published=String(data?.build||"").trim();
   const installed=String(document.querySelector('meta[name="romano-build"]')?.content||"").trim();
-  if(!published)throw new Error("El servidor no informó la versión de la aplicación.");
-  const reg=await registerRomanoServiceWorker();
-  if(reg)await reg.update().catch(()=>{});
-  if(published!==installed){
-   window.__romanoUpdatePending=true;
-   if(b)b.textContent="↻ Instalando versión…";
-   window.location.reload();
+  if(!published)throw new Error("O servidor não informou a versão da aplicação.");
+  if(published===installed){
+   hideRomanoUpdateNotice();
+   window.__romanoUpdatePending=false;
+   toast("✓ Aplicação já está atualizada.");
    return;
   }
-  const key=window.__romanoCurrentPage||document.querySelector("#masterNav button.active")?.dataset.page||"dashboard";
-  const page=pages[key];
-  if(!page||typeof page[1]!=="function")throw new Error("No se pudo identificar la pantalla actual.");
-  await page[1]();
-  toast("✓ Aplicación al día · información actualizada.");
- }catch(e){toast("No se pudo actualizar: "+(e.message||e));}
- finally{__romanoRefreshBusy=false;if(b){b.disabled=false;b.textContent=old||"↻ Actualizar";}}
+  const reg=await navigator.serviceWorker?.getRegistration("/");
+  if(!reg)throw new Error("O serviço de atualização não está disponível. Tente novamente.");
+  await reg.update();
+  let waiting=reg.waiting;
+  if(!waiting){
+   await new Promise(resolve=>setTimeout(resolve,700));
+   waiting=reg.waiting;
+  }
+  if(!waiting)throw new Error("A nova versão ainda não ficou pronta para instalação. Tente novamente em instantes.");
+  const controllerChanged=new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>{navigator.serviceWorker.removeEventListener("controllerchange",onChange);reject(new Error("A atualização não foi confirmada. Tente novamente."));},12000);
+   const onChange=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener("controllerchange",onChange);resolve(true);};
+   navigator.serviceWorker.addEventListener("controllerchange",onChange);
+  });
+  waiting.postMessage({type:"SKIP_WAITING"});
+  await controllerChanged;
+  window.__romanoUpdatePending=true;
+  window.location.reload();
+ }catch(e){
+  console.warn("ROMANO update failed:",e);
+  toast("Não foi possível concluir a atualização: "+(e.message||e));
+  if(noticeButton){noticeButton.disabled=false;noticeButton.textContent="ATUALIZAR AGORA";noticeButton.style.opacity="1";}
+ }finally{
+  __romanoRefreshBusy=false;
+  if(b){b.disabled=false;b.textContent=old||"↻ Atualizar";}
+ }
 }
 function initRomanoPullToRefresh(){
  // Atualização dos dados somente pelo botão manual; gesto de puxar para atualizar desativado.
