@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-update-notice-fix-v65">
+<head><meta name="romano-build" content="2026-12-01-romano-profile-row-v66">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -1355,6 +1355,21 @@ body:has(#app:not(.hidden)) #login,
 body:has(#app:not(.hidden)) #recovery,
 body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #app.hidden,#login.hidden,#recovery.hidden,#mfa.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+</style>
+
+<style id="romano-profile-four-across-final-v66">
+/* Login: keep the brand/login panel on the left and all four role cards in one row on the right. */
+@media screen and (min-width:721px){
+ #login.romano-entry{display:block!important;overflow-x:hidden!important}
+ #login .romano-entry-shell{display:grid!important;grid-template-columns:minmax(260px,30%) minmax(0,70%)!important;grid-template-rows:minmax(100svh,auto)!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:100svh!important;overflow:hidden!important}
+ #login .romano-entry-brand{grid-column:1!important;grid-row:1!important;order:0!important;width:100%!important;min-width:0!important;max-width:none!important;min-height:100svh!important;box-sizing:border-box!important}
+ #login .romano-entry-main{grid-column:2!important;grid-row:1!important;order:0!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+ #login .romano-profile-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(5px,1vw,12px)!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+ #login .romano-profile-card{min-width:0!important;min-height:0!important;height:auto!important;padding:0 6px 12px!important;box-sizing:border-box!important}
+ #login .romano-profile-photo{width:calc(100% + 12px)!important;height:auto!important;aspect-ratio:580/640!important;margin:0 -6px!important;max-width:none!important}
+ #login .romano-profile-card strong{font-size:clamp(10px,1.05vw,16px)!important;line-height:1.2!important}
+ #login .romano-profile-card small{font-size:clamp(8px,.8vw,12px)!important;line-height:1.25!important}
+}
 </style>
 </head>
 <body>
