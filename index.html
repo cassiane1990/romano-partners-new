@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-service-ficha-premium-v59">
+<head><meta name="romano-build" content="2026-12-01-romano-service-occurrences-v60">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -3796,10 +3796,60 @@ function renderServiceFinancialHistory(x){
  (d.total_discounted!=null?'<div class="line-item"><span>Total final registado</span><b>'+money(d.total_discounted)+'</b></div>':"")+
  '<div class="muted" style="margin-top:8px">Os valores apresentados são os guardados no registo do serviço. Itens danificados ou ocorrências não alteram este total automaticamente.</div></div>';
 }
-function renderServiceOccurrenceHistory(events){
- const rows=(events||[]).filter(e=>/occurrence|damage|damaged|extra|linen|ropa|roupa/i.test(String(e.event_type||"")+" "+JSON.stringify(e.metadata||{})));
- return '<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Ocorrências, extras e roupa danificada</h3><span class="pill">'+rows.length+' registo(s)</span></div>'+
- (rows.map(e=>'<div class="line-item"><span><b>'+esc(String(e.event_type||"Registo").replace(/_/g," "))+'</b><br><small>'+esc(new Date(e.created_at).toLocaleString("pt-PT"))+'</small><br><small>'+esc(JSON.stringify(e.metadata||{}))+'</small></span></div>').join("")||'<div class="empty">Ainda não existem ocorrências ou extras registados neste histórico.</div>')+'</div>';
+async function renderServiceOccurrenceHistory(serviceId){
+ const q=await sb.from("occurrences").select("id,category,priority,description,status,created_at,created_by").eq("company_id",currentProfile.company_id).eq("service_id",serviceId).order("created_at",{ascending:false}).limit(100);
+ if(q.error)return '<div class="panel"><div class="msg">Não foi possível carregar as ocorrências: '+esc(q.error.message)+'</div></div>';
+ const rows=q.data||[];
+ const mq=rows.length?await sb.from("property_media").select("id,occurrence_id,media_type,file_name,storage_path,created_at").eq("company_id",currentProfile.company_id).in("occurrence_id",rows.map(x=>x.id)).order("created_at",{ascending:true}):{data:[]};
+ const media=mq.data||[];
+ const cards=await Promise.all(rows.map(async occ=>{
+  const files=media.filter(m=>m.occurrence_id===occ.id);
+  const previews=await Promise.all(files.map(async m=>{
+   const signed=await sb.storage.from("property-media").createSignedUrl(m.storage_path,600),url=signed.data?.signedUrl||"",video=m.media_type==="video";
+   return '<div style="min-width:110px;max-width:180px;border:1px solid #eadcc7;border-radius:12px;padding:7px;background:#fff"><a href="'+esc(url)+'" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none">'+(video?'<video controls playsinline preload="metadata" src="'+esc(url)+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px"></video>':'<img loading="lazy" src="'+esc(url)+'" alt="'+esc(m.file_name||"Evidência")+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px">')+'<small style="display:block;overflow-wrap:anywhere;margin-top:5px">'+(video?"🎥 ":"📷 ")+esc(m.file_name||"Ficheiro")+'</small></a></div>';
+  }));
+  const kind=String(occ.description||"Ocorrência").split(" — ")[0];
+  return '<article style="border:1px solid #eadcc7;border-radius:15px;padding:14px;margin:10px 0;background:#fffdf9"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>'+esc(kind)+'</b><span class="pill">'+esc(occ.status||"open")+'</span></div><div class="muted" style="font-size:12px;margin:5px 0 8px">'+esc(new Date(occ.created_at).toLocaleString("pt-PT"))+' · '+esc(occ.category||"damage")+'</div><div style="white-space:pre-wrap">'+esc(occ.description||"Sem descrição")+'</div>'+(previews.length?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+previews.join("")+'</div>':'<div class="muted" style="margin-top:8px">Sem fotografias ou vídeos anexados.</div>')+'</article>';
+ }));
+ return '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Ocorrências e roupa danificada</h3><div class="muted">Registos reais deste serviço, separados do estado da limpeza.</div></div><span class="pill">'+rows.length+' ocorrência(s)</span></div>'+(cards.join("")||'<div class="empty">Ainda não existem ocorrências neste serviço.</div>')+'</div>';
+}
+function renderServiceOccurrenceForm(service){
+ const allowed=["admin","supervisor"].includes(role())||(["employee","maintenance_technician"].includes(role())&&service.assigned_employee_id===currentUser.id);
+ if(!allowed||service.status==="cancelled")return "";
+ return '<div class="panel" style="margin-top:12px;border:1px solid #dfc79e;background:#fffaf1"><div class="panel-head"><div><h3>＋ Registar ocorrência / roupa danificada</h3><div class="muted">Descreva o problema e anexe fotografias ou vídeos como prova. Este registo não altera o estado da limpeza.</div></div></div><form onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)"><div class="field"><label>Tipo de ocorrência</label><select name="kind" required><option value="Roupa danificada">Roupa danificada (lençóis, toalhas, capas)</option><option value="Roupa manchada">Roupa manchada</option><option value="Objeto danificado">Objeto / equipamento danificado</option><option value="Dano no imóvel">Dano no imóvel</option><option value="Falta de itens">Falta de itens / material</option><option value="Problema de limpeza">Problema encontrado na limpeza</option><option value="Outro">Outra ocorrência</option></select></div><div class="field"><label>Descrição da ocorrência</label><textarea name="description" rows="3" required maxlength="3000" placeholder="Indique o que foi encontrado, quantidade, divisão e outros detalhes..."></textarea></div><div class="field"><label>Fotografias e vídeos da ocorrência</label><input name="files" type="file" accept="image/*,video/*" multiple required><small class="muted">Pode anexar várias fotografias e vídeos. Os ficheiros ficam associados a esta ocorrência e a este serviço.</small></div><button class="btn gold" type="submit">Guardar ocorrência e anexos</button></form></div>';
+}
+async function saveServiceOccurrence(event,serviceId,propertyId){
+ event.preventDefault();
+ if(demoMode){toast("Use a sessão de produção para guardar ocorrências.");return}
+ const form=event.currentTarget,kind=form.elements.kind.value,description=form.elements.description.value.trim(),files=Array.from(form.elements.files.files||[]);
+ if(!description||!files.length){toast("Preencha a descrição e anexe pelo menos uma fotografia ou vídeo.");return}
+ if(!["admin","supervisor"].includes(role())){
+  const check=await sb.from("services").select("id,assigned_employee_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).maybeSingle();
+  if(!check.data||check.data.assigned_employee_id!==currentUser.id){toast("Sem permissão para registar ocorrência neste serviço.");return}
+ }
+ if(files.some(f=>(!f.type.startsWith("image/")&&!f.type.startsWith("video/"))||f.size>52428800)){toast("Use apenas fotografias ou vídeos até 50 MB cada.");return}
+ const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent="A guardar ocorrência…"}
+ try{
+  const category=kind==="Problema de limpeza"?"cleaning":"damage";
+  const occurrence=await sb.from("occurrences").insert({company_id:currentProfile.company_id,property_id:propertyId,service_id:serviceId,created_by:currentUser.id,category,priority:"normal",description:kind+" — "+description,status:"open",service_type:category==="cleaning"?"limpeza":"mantenimiento"}).select("id").single();
+  if(occurrence.error||!occurrence.data)throw new Error(occurrence.error?.message||"Não foi possível criar a ocorrência.");
+  let saved=0;const failures=[];
+  for(const file of files){
+   const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,""),path=currentProfile.company_id+"/"+propertyId+"/"+currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const up=await sb.storage.from("property-media").upload(path,file,{upsert:false,contentType:file.type});
+   if(up.error){failures.push(file.name+": "+up.error.message);continue}
+   const ins=await sb.from("property_media").insert({company_id:currentProfile.company_id,property_id:propertyId,media_type:file.type.startsWith("video/")?"video":"image",title:("[OCORRÊNCIA] "+kind+" · "+description).slice(0,1000),storage_path:path,file_name:file.name,mime_type:file.type,size_bytes:file.size,uploaded_by:currentUser.id,service_id:serviceId,occurrence_id:occurrence.data.id});
+   if(ins.error){await sb.storage.from("property-media").remove([path]);failures.push(file.name+": "+ins.error.message)}else saved++;
+  }
+  if(saved){
+   const recipientsQ=await sb.from("profiles").select("id").eq("company_id",currentProfile.company_id).in("role",["admin","supervisor"]);
+   const recipients=[...new Set((recipientsQ.data||[]).map(p=>p.id).filter(id=>id&&id!==currentUser.id))];
+   if(recipients.length)await sb.from("notifications").insert(recipients.map(recipient_id=>({company_id:currentProfile.company_id,recipient_id,title:"Nova ocorrência no serviço",body:kind+" · "+description.slice(0,180),severity:"warning",related_object_type:"occurrence",related_object_id:occurrence.data.id})));
+   toast("Ocorrência guardada com "+saved+" ficheiro(s)."+(failures.length?" Falhas: "+failures.join("; "):""));
+   await viewService(serviceId);
+  }else toast("A ocorrência foi criada, mas os anexos falharam: "+failures.join("; "));
+ }catch(err){toast("Não foi possível guardar a ocorrência: "+(err?.message||String(err)))}
+ finally{if(button&&button.isConnected){button.disabled=false;button.textContent="Guardar ocorrência e anexos"}}
 }
 async function viewService(id){
  openModal("Ficha del servicio",'<div class="notice">Cargando ficha del servicio…</div>');
@@ -3855,6 +3905,7 @@ async function viewService(id){
  const clientAdvanceButton=canClientAdvance?'<div class="notice" style="margin-top:12px"><strong>¿Necesita este servicio antes?</strong><br>Puede solicitar un adelanto para este apartamento. El supervisor y el administrador recibirán una alerta visul y sonora para decidir.</div><div class="actions"><button class="btn gold" onclick="requestServiceAdvance(\''+x.id+'\')">⚡ Cambiar horario de check-in</button></div>':"";
  
 const timerPanelHtml=await renderCleaningTimerPanel(x,id);
+const occurrenceHistoryHtml=await renderServiceOccurrenceHistory(id); const occurrenceFormHtml=renderServiceOccurrenceForm(x);
 const approvalQ=await sb.from('service_client_approvals').select('approved_at,approved_by').eq('service_id',id).maybeSingle(); const clientApprovalHtml=renderClientCleaningApproval(x,media.data||[],approvalQ.data||null); const cleaningFlowHtml=renderCleaningFlow(x,checklist,media.data||[]); const maintenanceFlowHtml=renderMaintenanceEmployeeFlow(x,media.data||[]); const invoiceDocs=(media.data||[]).filter(m=>m.media_type==="invoice_document");
  const invoiceHtml=await Promise.all(invoiceDocs.map(async m=>{const u=await sb.storage.from("service-media").createSignedUrl(m.storage_path,600);return '<div class="line"><span>📄 <b>'+esc(m.file_name)+'</b><br><small>'+esc(new Date(m.created_at).toLocaleString("pt-PT"))+'</small></span><button class="btn" data-url="'+esc(u.data?.signedUrl||"")+'" onclick="openEvidenceFile(this.dataset.url)">Abrir</button></div>'}));
  const mediaTitle=isCleaningServiceType(x.service_type)?"Fotos / evidencias de limpieza":"Fotos / vídeos del mantenimiento"; const mediaHint=isCleaningServiceType(x.service_type)?"Supervisor y Administrador deben abrirlas una a una.":"Estas evidencias quedan visibles para el cliente cuando el mantenimiento termina.";
@@ -3871,7 +3922,7 @@ const approvalQ=await sb.from('service_client_approvals').select('approved_at,ap
   (privateMaintenanceServiceType(x.service_type)?'<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Faturas, notas e comprovativos</h3><span class="pill">'+invoiceDocs.length+' documento(s)</span></div><div class="field"><label>Anexar faturas/notas deste serviço</label><input id="serviceInvoiceFiles" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,application/pdf,image/*"><button class="btn gold" type="button" style="margin-top:8px" onclick="uploadMaintenanceInvoices(\''+x.id+'\')">Guardar documentos</button></div>'+(invoiceHtml.join("")||'<div class="empty">Ainda não há faturas ou notas anexadas.</div>')+'</div>':"")+
   renderMaintenanceBillingSummary(x)+
   renderServiceFinancialHistory(x)+
-  renderServiceOccurrenceHistory(serviceEventRows)+
+  occurrenceFormHtml+occurrenceHistoryHtml+
   '<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Dispatch</h3><span class="pill">5 min</span></div>'+
  (x.assigned_employee_id?'<div class="notice" style="margin-bottom:10px"><strong>👤 Designado:</strong> '+esc(actorNames[x.assigned_employee_id]||"Funcionario/Técnico")+(["on_the_way","in_progress","completed","supervision_pending","supervised","approved"].includes(x.status)?"<br><small>✓ El profesional aceptó el servicio.</small>":"<br><small>⏳ Designación enviada · pendiente de aceptación.</small>")+'</div>':"")+
  (Object.values((dispatch.data||[]).reduce((acc,d)=>{const k=d.employee_id||d.id;if(!acc[k]||new Date(d.created_at||d.expires_at||0)>new Date(acc[k].created_at||acc[k].expires_at||0))acc[k]=d;return acc;},{})).map(d=>'<div class="line"><span><strong>'+esc(actorNames[d.employee_id]||"Funcionario/Técnico")+'</strong><br><small>'+esc(d.response||"pendiente")+' · '+esc(d.distance_m?Math.round(d.distance_m)+" m":"distancia no disponible")+'</small></span><span>'+esc(d.expires_at?new Date(d.expires_at).toLocaleTimeString("es-ES"):"—")+'</span></div>').join("")||'<div class="empty">Sin intentos.</div>')+'</div></div><div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Historial · quién creó y modificó</h3></div>'+renderServiceAudit(auditRows,actorNames)+'</div><div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>'+mediaTitle+'</h3><div class="muted">'+((media.data||[]).filter(m=>["photo","video"].includes(m.media_type)).length)+' evidencias · '+mediaHint+'</div></div></div>'+( ["admin","supervisor"].includes(role()) && isCleaningServiceType(x.service_type) ? '<div class="actions" style="margin:10px 0"><button class="btn" type="button" onclick="openServiceMediaGallery(\''+x.id+'\')">▦ Ver todas as evidências</button><button class="btn gold" type="button" onclick="shareServicePhotosWhatsApp(\''+x.id+'\',\''+esc(client?.name||'Cliente')+'\',\''+esc(client?.phone||'')+'\',\''+esc(x.code||'')+'\')">↗ Enviar fotos no WhatsApp</button></div>' : '')+'<input type="file" id="serviceMediaFile" multiple accept="image/*,video/*" onchange="uploadServiceMedia(&#39;'+x.id+'&#39;)" style="display:none"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><label for="serviceMediaFile" class="btn gold" style="cursor:pointer">📷 Seleccionar todas las fotos / vídeos</label><span class="muted">'+((media.data||[]).filter(m=>m.media_type==="photo").length)+' fotos · '+((media.data||[]).filter(m=>["photo","video"].includes(m.media_type)).length)+' evidencias</span></div>'+((role()==="maintenance_technician")?'<div class="notice" style="margin-bottom:10px">📷 Para finalizar, añada y guarde al menos 5 fotos/vídeos del trabajo en “Añadir fotos / vídeos”. Los archivos de “Faturas, notas y comprobantes” son documentos separados y no cuentan como evidencia del trabajo.</div>':"")+renderTechnicianFinishButton(x)+'</div><div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Arquivo permanente deste serviço</h3><span class="pill">'+(archiveMedia.data||[]).length+' ficheiro(s)</span></div>'+serviceArchiveHtml+'</div>');
