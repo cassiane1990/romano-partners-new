@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-supervision-notifications-v70">
+<head><meta name="romano-build" content="2026-12-01-romano-notifications-elegant-v71">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -1431,6 +1431,56 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
 <style id="romano-notification-detail-v69">
 .rpc-notif-card{cursor:pointer}.rpc-notif-card button,.rpc-notif-card input{position:relative;z-index:2}
 .rpc-notif-detail{padding:8px 2px 2px}.rpc-notif-detail-top{display:flex;align-items:flex-start;gap:14px}.rpc-notif-detail-icon{width:52px;height:52px;display:grid;place-items:center;flex:0 0 52px;border-radius:16px;background:#f5ead7;color:#9c6c20;font-size:26px}.rpc-notif-detail-top small{font-size:10px;letter-spacing:1px;color:#98733b;font-weight:800}.rpc-notif-detail-top h3{margin:5px 0 7px;font:700 20px Georgia,serif;color:#382817}.rpc-notif-detail-state{display:inline-block;padding:4px 9px;border-radius:20px;background:#f2e8d9;color:#795a2d;font-size:9px;font-weight:800}.rpc-notif-detail-body{margin:18px 0;padding:17px;border:1px solid #eadbc6;border-radius:14px;background:#fffaf3;color:#514638;line-height:1.6;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.rpc-notif-detail-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+</style>
+
+<style id="romano-notifications-elegant-v71">
+.rpc-notif-page{position:relative;isolation:isolate;overflow:hidden;max-width:none!important;margin:0!important;padding:clamp(20px,2.4vw,34px)!important;border:0!important;border-radius:0!important;background:linear-gradient(145deg,#fffdf9 0%,#f8f1e7 56%,#f3e8d8 100%)!important;box-shadow:none!important;color:#30251a!important}
+.rpc-notif-page:before{content:"";position:absolute;z-index:-1;pointer-events:none;right:-7%;top:-90px;width:62%;height:230px;opacity:.5;background:repeating-radial-gradient(ellipse at 70% 0%,transparent 0 17px,#d8b77c55 18px 19px,transparent 20px 29px);mask-image:linear-gradient(180deg,#000 0%,transparent 92%)}
+.rpc-notif-heading{position:relative;align-items:center!important;padding:4px 0 22px!important;border-bottom:1px solid #e6d9c8!important}
+.rpc-notif-eyebrow{font-size:10px!important;letter-spacing:2.1px!important;color:#9b6c23!important}
+.rpc-notif-heading h2{font:600 clamp(28px,2.8vw,40px)/1.08 Georgia,serif!important;letter-spacing:-.7px;color:#392718!important}
+.rpc-notif-heading h2 span{font-size:29px!important;color:#b4863b!important}
+.rpc-notif-heading p{font-size:14px!important;color:#74685b!important;margin-top:8px!important}
+.rpc-notif-search{border-color:#e3d4c1!important;background:#fffdf9!important;box-shadow:0 2px 8px #61431b08}
+.rpc-notif-stats{gap:12px!important;margin:20px 0 18px!important}
+.rpc-notif-stat{min-height:72px!important;padding:12px 16px!important;border:1px solid #e9ddce!important;border-radius:15px!important;background:linear-gradient(145deg,#fffefa,#f8f1e7)!important;box-shadow:0 3px 12px #50371908!important}
+.rpc-notif-stat.featured{border-color:#d6b77e!important;background:linear-gradient(125deg,#fff8eb,#f2e3c9)!important}
+.rpc-notif-stat-icon{width:39px!important;height:39px!important;flex-basis:39px!important;background:#f2e7d6!important;color:#a4772d!important;font-size:19px!important}
+.rpc-notif-stat strong{font:600 25px/1 Georgia,serif!important;color:#50371d!important}
+.rpc-notif-stat small{font-size:11px!important;color:#807261!important}
+.rpc-notif-toolbar{padding:10px 0 15px!important;border:0!important;border-bottom:1px solid #e5d7c6!important;border-radius:0!important;background:transparent!important}
+.rpc-notif-tabs{gap:8px!important}
+.rpc-notif-tab{padding:9px 15px!important;border:1px solid #e3d5c3!important;border-radius:999px!important;background:#fffaf3!important;color:#58452e!important;font-size:12px!important;font-weight:600!important}
+.rpc-notif-tab.active{border-color:#b88836!important;background:linear-gradient(135deg,#c99a45,#a87520)!important;color:#fff!important;box-shadow:0 3px 9px #9a6b2822!important}
+.rpc-notif-enable{padding:10px 15px!important;border-color:#d7c3a5!important;border-radius:12px!important;background:#fffaf3!important;color:#4b3924!important;font-size:12px!important}
+.rpc-notif-list-head{padding:21px 0 12px!important}
+.rpc-notif-list-head strong{font:600 25px/1.1 Georgia,serif!important;letter-spacing:-.3px;color:#3e2b1b!important}
+.rpc-notif-list-head small{font-size:11px!important;color:#948575!important}
+.rpc-notif-clear{border-color:#d8c6ae!important;border-radius:11px!important;background:#fffaf4!important;color:#58452f!important;padding:9px 14px!important;font-size:11px!important}
+.rpc-notif-list{gap:12px!important}
+.rpc-notif-card{grid-template-columns:20px 52px minmax(0,1fr) auto!important;gap:14px!important;padding:15px 17px!important;border:1px solid #e5d9c9!important;border-left:4px solid #c29443!important;border-radius:16px!important;background:linear-gradient(105deg,#fffefa,#fbf6ee)!important;box-shadow:0 3px 10px #4d351408!important;transform:none!important}
+.rpc-notif-card:hover{border-color:#d8c29e!important;box-shadow:0 6px 16px #50371910!important;transform:translateY(-1px)!important}
+.rpc-notif-card.red{border-left-color:#bd6157!important}.rpc-notif-card.green{border-left-color:#79a46b!important}.rpc-notif-card.slate{border-left-color:#9b9b8e!important}
+.rpc-notif-card.is-read{opacity:.94!important}
+.rpc-notif-symbol{width:48px!important;height:48px!important;border-radius:50%!important;background:#f5ead7!important;color:#a4772d!important;font-size:22px!important}
+.rpc-notif-card.red .rpc-notif-symbol{background:#f8e9e5!important;color:#b65348!important}.rpc-notif-card.green .rpc-notif-symbol{background:#edf3e6!important;color:#648f51!important}
+.rpc-notif-title-row{gap:9px!important}
+.rpc-notif-title-row strong{font:600 19px/1.18 Georgia,serif!important;letter-spacing:-.2px;color:#39291b!important}
+.rpc-notif-new,.rpc-notif-read{padding:5px 10px!important;font-size:9px!important;letter-spacing:.5px!important}
+.rpc-notif-new{background:#f5e4bd!important;color:#805719!important}
+.rpc-notif-read{background:#eee8df!important;color:#786d60!important}
+.rpc-notif-content p{margin:5px 0 7px!important;color:#6b6258!important;font-size:12px!important;line-height:1.5!important}
+.rpc-notif-meta{color:#958878!important;font-size:10px!important}
+.rpc-notif-action{display:inline-flex!important;align-items:center;gap:7px!important;margin-top:10px!important;padding:9px 14px!important;border:1px solid #b88936!important;border-radius:10px!important;background:linear-gradient(135deg,#c89a43,#a87520)!important;color:#fff!important;font-size:10px!important;letter-spacing:.35px!important;font-weight:800!important;box-shadow:0 3px 8px #9a6b2820!important}
+.rpc-notif-action b{font-size:15px!important}
+.rpc-notif-open{padding:10px 14px!important;border:1px solid #d5bd98!important;border-radius:11px!important;background:#fffaf3!important;color:#59432a!important;font-size:11px!important;font-weight:700!important}
+.rpc-notif-open:hover{background:#f5ead8!important;border-color:#b98c43!important}
+.rpc-notif-bulk{margin-top:16px!important;padding:13px 3px!important;border-top:1px solid #e6d9c8!important;color:#655541!important}
+.rpc-notif-bulk button{border-color:#d8c5a6!important;border-radius:10px!important;background:#fffaf3!important;color:#59432a!important}
+.rpc-notif-bulk button.danger{border-color:#e4c4bd!important;background:#fff6f3!important;color:#9c4a3e!important}
+.rpc-notif-empty{border-color:#dfceb6!important;background:#fffaf3!important;color:#8a7b68!important}
+@media(max-width:900px){.rpc-notif-card{grid-template-columns:18px 42px minmax(0,1fr)!important;gap:10px!important}.rpc-notif-symbol{width:40px!important;height:40px!important}.rpc-notif-open{grid-column:3!important}}
+@media(max-width:620px){.rpc-notif-page{padding:14px!important}.rpc-notif-heading h2{font-size:28px!important}.rpc-notif-list-head strong{font-size:21px!important}.rpc-notif-title-row strong{font-size:15px!important}.rpc-notif-card{padding:12px 10px!important}.rpc-notif-content p{font-size:11px!important}}
 </style>
 </head>
 <body>
@@ -5683,8 +5733,9 @@ function rpcNotifPaint(){
   const isMessage=/nuevo mensaje/.test(t)||/💬/.test(title);
   const isEmployeeAssignment=["employee","maintenance_technician"].includes(role())&&/nuevo servicio.*aceptaci[oó]n requerida/.test(t);
   const isPendingService=["admin","supervisor"].includes(role())&&/servicio sin aceptar/.test(t);
-  const action=(isMessage||isEmployeeAssignment||isPendingService||(/novo serviço|novo pedido de serviço|adelanto|check-in|incid[eê]ncia|emergencia/.test(t)&&["admin","supervisor"].includes(role())));
-  const label=isMessage?"ABRIR CHAT":isEmployeeAssignment?"ACEPTAR SERVICIO":isPendingService?"ACEPTAR Y DESIGNAR":/nova incidência no arquivo/.test(t)?"ABRIR INCIDENCIA":/novo serviço|novo pedido de serviço/.test(t)?"ABRIR PEDIDO":/incid[eê]ncia|emergencia/.test(t)?"ACEPTAR COMO RECIBIDO":/adelanto|check-in/.test(t)?"ABRIR PEDIDO":"VER DETALLE";
+  const isSupervision=["admin","supervisor"].includes(role())&&/limpieza aguardando supervisión|limpeza aguardando supervisão|solicita.*supervis/i.test(t);
+  const action=(isMessage||isEmployeeAssignment||isPendingService||isSupervision||(/novo serviço|novo pedido de serviço|adelanto|check-in|incid[eê]ncia|emergencia/.test(t)&&["admin","supervisor"].includes(role())));
+  const label=isMessage?"ABRIR CHAT":isSupervision?"SUPERVISIONAR":isEmployeeAssignment?"ACEPTAR SERVICIO":isPendingService?"ACEPTAR Y DESIGNAR":/nova incidência no arquivo/.test(t)?"ABRIR INCIDENCIA":/novo serviço|novo pedido de serviço/.test(t)?"ABRIR PEDIDO":/incid[eê]ncia|emergencia/.test(t)?"ACEPTAR COMO RECIBIDO":/adelanto|check-in/.test(t)?"ABRIR PEDIDO":"VER DETALLE";
   const urgent=String(x.severity||"").toLowerCase()==="critical"||/urgencia 24h|🚨/i.test(title);
   const done=/finaliz|complet|terminad/.test(t);
   const accent=urgent?"red":done?"green":cat==="system"?"slate":"gold";
@@ -5693,7 +5744,7 @@ function rpcNotifPaint(){
    '<div class="rpc-notif-symbol">'+rpcNotifIcon(x)+'</div><div class="rpc-notif-content">'+
    '<div class="rpc-notif-title-row"><strong>'+esc(title)+'</strong>'+(!x.read_at?'<span class="rpc-notif-new">'+(urgent?"URGENTE":"NUEVA")+'</span>':'<span class="rpc-notif-read">LEÍDA</span>')+'</div>'+
    '<p>'+esc(body)+'</p><div class="rpc-notif-meta"><span>▦ '+esc(romanoMadridLabel(x.created_at))+'</span><span>·</span><span>'+(x.read_at?"Leída":"Sin leer")+'</span></div>'+
-   (action&&!x.read_at?'<button class="rpc-notif-action" onclick="event.stopPropagation();notificationAction(\''+esc(x.id)+'\',\''+esc(title)+'\',\''+esc(body)+'\')">'+label+' <b>›</b></button>':'')+
+   (action&&(!x.read_at||isSupervision)?'<button class="rpc-notif-action" onclick="event.stopPropagation();notificationAction(\''+esc(x.id)+'\',\''+esc(title)+'\',\''+esc(body)+'\')">'+label+' <b>›</b></button>':'')+
    '</div><button class="rpc-notif-open" aria-label="Abrir notificación" onclick="openNotification(\''+esc(x.id)+'\',\''+esc(title)+'\',\''+esc(body)+'\')">Ver detalle <b>›</b></button></article>';
  }).join("");
  $("content").innerHTML='<section class="rpc-notif-page">'+
