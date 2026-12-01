@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-service-occurrences-v60">
+<head><meta name="romano-build" content="2026-12-01-romano-update-notice-fix-v65">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -3014,11 +3014,11 @@ function startRomanoMadridClock(){
 }
 async function refreshRomanoApp(){
  if(__romanoRefreshBusy)return;
- if(romanoHasUnsafeWorkInProgress()){window.__romanoUpdatePending=true;toast("Guarde los cambios y cierre la ventana antes de actualizar.");return}
+ if(romanoHasUnsafeWorkInProgress()){window.__romanoUpdatePending=true;toast("Guarde os seus dados e feche a janela antes de atualizar.");return}
  __romanoRefreshBusy=true;
  const noticeButton=document.getElementById("romanoUpdateNow");
  const b=$("refreshAppBtn"),old=b?.textContent;
- if(b){b.disabled=true;b.textContent="↻ Instalando actualización…";}
+ if(b){b.disabled=true;b.textContent="↻ A atualizar…";}
  if(noticeButton){noticeButton.disabled=true;noticeButton.textContent="A ATUALIZAR…";noticeButton.style.opacity=".7";}
  try{
   const response=await fetch("/version.json?manual="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
@@ -3028,29 +3028,14 @@ async function refreshRomanoApp(){
   const installed=String(document.querySelector('meta[name="romano-build"]')?.content||"").trim();
   if(!published)throw new Error("O servidor não informou a versão da aplicação.");
   if(published===installed){
-   hideRomanoUpdateNotice();
    window.__romanoUpdatePending=false;
-   toast("✓ Aplicação já está atualizada.");
+   hideRomanoUpdateNotice();
+   toast("✓ ROMANO PARTNERS já está atualizado.");
    return;
   }
-  const reg=await navigator.serviceWorker?.getRegistration("/");
-  if(!reg)throw new Error("O serviço de atualização não está disponível. Tente novamente.");
-  await reg.update();
-  let waiting=reg.waiting;
-  if(!waiting){
-   await new Promise(resolve=>setTimeout(resolve,700));
-   waiting=reg.waiting;
-  }
-  if(!waiting)throw new Error("A nova versão ainda não ficou pronta para instalação. Tente novamente em instantes.");
-  const controllerChanged=new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>{navigator.serviceWorker.removeEventListener("controllerchange",onChange);reject(new Error("A atualização não foi confirmada. Tente novamente."));},12000);
-   const onChange=()=>{clearTimeout(timer);navigator.serviceWorker.removeEventListener("controllerchange",onChange);resolve(true);};
-   navigator.serviceWorker.addEventListener("controllerchange",onChange);
-  });
-  waiting.postMessage({type:"SKIP_WAITING"});
-  await controllerChanged;
+  // O conteúdo publicado é mais recente: força uma nova navegação sem reutilizar a página antiga.
   window.__romanoUpdatePending=true;
-  window.location.reload();
+  window.location.replace("/?romano_refresh="+Date.now());
  }catch(e){
   console.warn("ROMANO update failed:",e);
   toast("Não foi possível concluir a atualização: "+(e.message||e));
