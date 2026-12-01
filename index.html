@@ -1513,12 +1513,15 @@ async function renderAdminCleaningTimers(){
  ]);
  if(sr.error){console.warn("Admin timer services:",sr.error.message);return}
  const services=sr.data||[],smap=Object.fromEntries(services.map(x=>[x.id,x]));
- const employeeIds=[...new Set([...(services.map(x=>x.assigned_employee_id).filter(Boolean)),...((ar.data||[]).map(x=>x.employee_profile_id).filter(Boolean))])];
- const [er,pr]=await Promise.all([
-  employeeIds.length?sb.from("employee_profiles").select("id,profile_id,full_name,employee_code").or("id.in.("+employeeIds.join(",")+"),profile_id.in.("+employeeIds.join(",")+")").eq("company_id",currentProfile.company_id):Promise.resolve({data:[]}),
-  [...new Set(services.map(x=>x.property_id).filter(Boolean))].length?sb.from("properties").select("id,name,code").in("id",[...new Set(services.map(x=>x.property_id).filter(Boolean))]).eq("company_id",currentProfile.company_id):Promise.resolve({data:[]})
+ const employeeProfileIds=[...new Set((ar.data||[]).map(x=>x.employee_profile_id).filter(Boolean))];
+ const assignedProfileIds=[...new Set(services.map(x=>x.assigned_employee_id).filter(Boolean))];
+ const propertyIds=[...new Set(services.map(x=>x.property_id).filter(Boolean))];
+ const [er,ar2,pr]=await Promise.all([
+  employeeProfileIds.length?sb.from("employee_profiles").select("id,profile_id,full_name,employee_code").in("id",employeeProfileIds).eq("company_id",currentProfile.company_id):Promise.resolve({data:[]}),
+  assignedProfileIds.length?sb.from("employee_profiles").select("id,profile_id,full_name,employee_code").in("profile_id",assignedProfileIds).eq("company_id",currentProfile.company_id):Promise.resolve({data:[]}),
+  propertyIds.length?sb.from("properties").select("id,name,code").in("id",propertyIds).eq("company_id",currentProfile.company_id):Promise.resolve({data:[]})
  ]);
- const employees=er.data||[],props=pr.data||[];
+ const employees=[...new Map([...(er.data||[]),...(ar2.data||[])].map(e=>[e.id,e])).values()],props=pr.data||[];
  const emById=Object.fromEntries(employees.map(e=>[e.id,e])),emByProfile=Object.fromEntries(employees.map(e=>[e.profile_id,e]));
  const propMap=Object.fromEntries(props.map(p=>[p.id,p]));
  const teamByService={};(ar.data||[]).forEach(a=>{(teamByService[a.service_id]||(teamByService[a.service_id]=[])).push(emById[a.employee_profile_id]?.full_name||"Equipa")});
@@ -1545,7 +1548,7 @@ async function renderAdminCleaningTimers(){
   const over=row.querySelector(".romano-admin-overdue");if(over)over.textContent=overdue?"Atraso: "+Math.floor((Date.now()-deadline)/60000)+" min":"";
  });};
  tick();window.__romanoAdminTimerTick=setInterval(tick,1000);
- window.__romanoAdminTimerRefresh=setInterval(()=>{if(document.getElementById("romanoAdminCleaningTimers"))renderAdminCleaningTimers()},15000);
+ window.__romanoAdminTimerRefresh=setInterval(()=>{if(document.getElementById("romanoAdminCleaningTimers"))renderAdminCleaningTimers();else{clearInterval(window.__romanoAdminTimerRefresh);clearInterval(window.__romanoAdminTimerTick)}},15000);
 }
 
 async function renderDashboardReference(){
