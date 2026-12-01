@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-notification-details-v69">
+<head><meta name="romano-build" content="2026-12-01-romano-supervision-notifications-v70">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -3626,7 +3626,7 @@ async function toggleServiceChecklist(itemId,checked,serviceId){
 async function requestCleaningSupervision(serviceId){
  if(role()!=="employee"){serviceActionError("Solo un funcionario de limpieza asignado al servicio puede solicitar la supervisión.");return}
  clearServiceActionError();
- const current=await sb.from("services").select("status").eq("id",serviceId).single();
+ const current=await sb.from("services").select("id,code,service_type,property_id,client_id,status,company_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
  if(current.error){serviceActionError(current.error.message);return}
  if(!["in_progress","paused"].includes(current.data.status)){serviceActionError("Primero debe iniciar el servicio. Estado actual: "+(statusNames[current.data.status]||current.data.status)+".");return}
  const media=await sb.from("service_media").select("id").eq("service_id",serviceId).in("media_type",["photo","image","video"]).limit(5);
@@ -3634,7 +3634,21 @@ async function requestCleaningSupervision(serviceId){
  if((media.data||[]).length<5){serviceActionError("Adicione pelo menos 5 fotos ou vídeos antes de solicitar a supervisão.");return}
  const update=await sb.rpc("request_cleaning_supervision",{p_service_id:serviceId});
  if(update.error){serviceActionError("No se pudo enviar la limpieza a supervisión: "+update.error.message);return}
- toast("✓ Limpieza enviada a Supervisor / Administrador para revisión.");
+ const recipientsQ=await sb.from("profiles").select("id").eq("company_id",currentProfile.company_id).in("role",["admin","supervisor"]).eq("active",true);
+ if(recipientsQ.error){console.error("Supervisão enviada, mas não foi possível listar Admin/Supervisor:",recipientsQ.error.message)}
+ else{
+  const recipients=[...new Set((recipientsQ.data||[]).map(p=>p.id).filter(Boolean))];
+  if(recipients.length){
+   const property=await sb.from("properties").select("name,code,address,city").eq("id",current.data.property_id).maybeSingle();
+   const client=await sb.from("clients").select("name").eq("id",current.data.client_id).maybeSingle();
+   const p=property.data||{},cl=client.data||{};
+   const body="SERVICE_ID:"+serviceId+" · Serviço: "+(current.data.code||"—")+" · Cliente: "+(cl.name||"—")+" · Apartamento: "+(p.name||p.code||"—")+" · Morada: "+[p.address,p.city].filter(Boolean).join(", ")+" · Funcionário: "+(currentProfile.full_name||currentUser.email||"—")+". A limpeza aguarda revisão das fotos e supervisão.";
+   const notices=recipients.map(recipient_id=>({company_id:currentProfile.company_id,recipient_id,title:"Limpeza aguardando supervisão",body,severity:"high",related_object_type:"service",related_object_id:serviceId}));
+   const sent=await sb.from("notifications").insert(notices);
+   if(sent.error){console.error("Falha ao enviar aviso de supervisão:",sent.error.message);toast("Supervisão solicitada, mas o aviso não foi enviado: "+sent.error.message)}
+  }
+ }
+ toast("✓ Limpeza enviada. Administração e Supervisão foram notificadas para rever o serviço.");
  await viewService(serviceId);
 }
 async function deleteServiceMedia(mediaId,path,serviceId){
@@ -5545,6 +5559,19 @@ async function notificationAction(id,title,body){
   openPage("services");
   return;
  }
+ if(/limpieza aguardando supervisión|limpeza aguardando supervisão|solicita.*supervis/i.test(t)){
+  if(!["admin","supervisor"].includes(role())){toast("Solo Administración o Supervisión puede revisar este servicio.");return}
+  let serviceId=null;
+  const noticeRow=__rpcNotifRows.find(x=>x.id===id);
+  if(noticeRow?.related_object_type==="service"&&noticeRow?.related_object_id)serviceId=noticeRow.related_object_id;
+  if(!serviceId)serviceId=(raw.match(/SERVICE_ID:([0-9a-f-]{36})/i)||[])[1]||null;
+  if(!serviceId){toast("No foi possível identificar o serviço desta solicitação.");return}
+  const q=await sb.from("services").select("id,status,service_type").eq("id",serviceId).eq("company_id",currentProfile.company_id).maybeSingle();
+  if(q.error||!q.data){toast("O serviço desta notificação não está disponível.");return}
+  if(q.data.status!=="supervision_pending"){toast("Este serviço já não aguarda supervisão. Estado atual: "+(statusNames[q.data.status]||q.data.status)+".");await viewService(serviceId);return}
+  await viewService(serviceId);
+  return;
+ }
  if(/nuevo mensaje/.test(t)||/💬/.test(String(title||""))){
   const opened=await openChatFromNotification(title,body);
   if(opened)return;
@@ -5560,14 +5587,14 @@ async function openNotification(id,title,body){
  const wasRead=!!row.read_at;
  const category=rpcNotifCategory(row);
  const isMessage=/nuevo mensaje|💬/i.test(safeTitle);
- const isAction=/servicio sin aceptar|nuevo servicio.*aceptaci[oó]n requerida|nova incidência no arquivo|novo pedido de serviço|incid[eê]ncia|emergencia/i.test(safeTitle);
+ const isAction=/servicio sin aceptar|nuevo servicio.*aceptaci[oó]n requerida|nova incidência no arquivo|novo pedido de serviço|incid[eê]ncia|emergencia|limpieza aguardando supervisión|limpeza aguardando supervisão/i.test(safeTitle);
  if(!wasRead){
   const marked=await markNotificationRead(id,false);
   if(!marked)return;
   row.read_at=new Date().toISOString();
  }
  const actionButton=(isMessage||isAction)
-  ?'<button class="btn gold" onclick="closeModal();notificationAction(\''+esc(id)+'\',\''+esc(safeTitle)+'\',\''+esc(safeBody)+'\')">'+(isMessage?"Abrir conversa":"Abrir e tratar notificação")+' →</button>'
+  ?'<button class="btn gold" onclick="closeModal();notificationAction(\''+esc(id)+'\',\''+esc(safeTitle)+'\',\''+esc(safeBody)+'\')">'+(isMessage?"Abrir conversa":/limpieza aguardando supervisión|limpeza aguardando supervisão/i.test(safeTitle)?"SUPERVISIONAR":"Abrir e tratar notificação")+' →</button>'
   :'';
  openModal("Detalhes da notificação",'<div class="rpc-notif-detail">'+
   '<div class="rpc-notif-detail-top"><span class="rpc-notif-detail-icon">'+rpcNotifIcon(row)+'</span><div><small>'+esc(category.toUpperCase())+' · '+esc(created)+'</small><h3>'+esc(safeTitle)+'</h3><span class="rpc-notif-detail-state">LIDA</span></div></div>'+
