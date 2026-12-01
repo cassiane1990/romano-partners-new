@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-01-romano-notifications-elegant-v71">
+<head><meta name="romano-build" content="2026-12-01-romano-client-profile-premium-v72">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -1481,6 +1481,62 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
 .rpc-notif-empty{border-color:#dfceb6!important;background:#fffaf3!important;color:#8a7b68!important}
 @media(max-width:900px){.rpc-notif-card{grid-template-columns:18px 42px minmax(0,1fr)!important;gap:10px!important}.rpc-notif-symbol{width:40px!important;height:40px!important}.rpc-notif-open{grid-column:3!important}}
 @media(max-width:620px){.rpc-notif-page{padding:14px!important}.rpc-notif-heading h2{font-size:28px!important}.rpc-notif-list-head strong{font-size:21px!important}.rpc-notif-title-row strong{font-size:15px!important}.rpc-notif-card{padding:12px 10px!important}.rpc-notif-content p{font-size:11px!important}}
+</style>
+
+<style id="romano-client-ficha-premium-v72">
+#modal.romano-client-ficha{padding:18px!important;background:rgba(20,17,13,.64)!important;backdrop-filter:blur(7px)}
+#modal.romano-client-ficha .modal-card{width:min(1120px,96vw)!important;max-height:94vh!important;padding:0!important;overflow:auto!important;border:1px solid #d6bd91!important;border-radius:24px!important;background:#fbf6ed!important;box-shadow:0 24px 80px #0005!important}
+#modal.romano-client-ficha .modal-card>.panel-head{display:none!important}
+#modal.romano-client-ficha #modalBody{padding:0!important}
+.rpc-client-shell{color:#30261c;background:linear-gradient(145deg,#fffdf9,#f7efe3);border-radius:23px;overflow:hidden}
+.rpc-client-banner{min-height:86px;padding:17px 26px;display:flex;align-items:center;gap:28px;color:#fff8e9;background:radial-gradient(ellipse at 82% 0%,#bd914a66,transparent 48%),linear-gradient(110deg,#241a11,#5c3c1b 65%,#8d682d);border-bottom:2px solid #c9a45f;position:relative}
+.rpc-client-banner:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background:repeating-linear-gradient(165deg,transparent 0 24px,#e6c47b 25px,transparent 26px 42px);mask-image:linear-gradient(90deg,transparent 40%,#000)}
+.rpc-client-brand{min-width:220px;display:grid;grid-template-columns:42px 1fr;align-items:center;column-gap:9px;border-right:1px solid #d5b77b88;padding-right:24px;position:relative;z-index:1}
+.rpc-client-crown{grid-row:span 2;color:#e5c477;font:32px Georgia;text-align:center}
+.rpc-client-brand strong{font-size:14px;letter-spacing:1px}
+.rpc-client-brand small{color:#e6c477;font-size:10px;letter-spacing:1.5px}
+.rpc-client-banner-title{position:relative;z-index:1}
+.rpc-client-banner-title h2{margin:0;color:#fff8e9;font:600 27px Georgia,serif}
+.rpc-client-banner-title p{margin:4px 0 0;color:#e6d6bd;font-size:12px}
+#modal.romano-client-ficha .rpc-client-close{margin-left:auto;position:relative;z-index:2}
+.rpc-client-overview{display:grid;grid-template-columns:88px minmax(150px,1fr) minmax(230px,1.8fr) auto;align-items:center;gap:18px;padding:22px 28px;border-bottom:1px solid #ebdfcd;background:#fffdf9}
+.rpc-client-avatar{width:78px;height:78px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#f3dba7,#b88b3b);border:3px solid #ead4a6;box-shadow:0 4px 12px #9b712522;color:white;font:700 40px Georgia}
+.rpc-client-identity h2{margin:0 0 7px;font:600 28px Georgia,serif;color:#342518}
+.rpc-client-code{display:inline-block;padding:4px 10px;border:1px solid #ead9c1;border-radius:20px;background:#f8efe2;color:#614b2d;font-size:11px;font-weight:700;letter-spacing:.3px}
+.rpc-client-status{display:block;margin-top:8px;color:#4f8741;font-size:11px;font-weight:700}
+.rpc-client-status.inactive{color:#9a6d35}
+.rpc-client-contact{padding:0 20px;border-left:1px solid #e8d9c4;border-right:1px solid #e8d9c4;display:grid;gap:10px;color:#554b40;font-size:12px;overflow-wrap:anywhere}
+.rpc-client-actions{display:grid;gap:8px;min-width:170px}
+.rpc-client-actions .btn,.rpc-client-section-head .btn{width:100%;justify-content:center;white-space:nowrap}
+.rpc-client-actions .btn.gold,.rpc-client-section-head .btn.gold{background:linear-gradient(135deg,#c99a42,#a47724)!important;border-color:#b78a38!important;color:white!important}
+.rpc-client-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:17px 25px;background:#faf4ea}
+.rpc-client-metrics>div{min-height:66px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid #eadfce;border-radius:13px;background:linear-gradient(145deg,#fffdf9,#f7efe3);box-shadow:0 2px 7px #59401a0a}
+.rpc-client-metrics strong{font:600 21px Georgia,serif;color:#46321d}
+.rpc-client-metrics span{font-size:11px;color:#827462}
+.rpc-client-section{margin:0 22px 18px;padding:18px;border:1px solid #e6d9c7;border-radius:17px;background:#fffdf9;box-shadow:0 3px 12px #6c4c1c08}
+.rpc-client-section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:13px}
+.rpc-client-section-head h3,.rpc-client-docs>h3{margin:0;color:#3c2b1b;font:600 20px Georgia,serif}
+.rpc-client-section-head p,.rpc-client-docs>p{margin:4px 0 0;color:#8b7b68;font-size:11px}
+.rpc-client-property{display:grid;grid-template-columns:160px minmax(170px,1.5fr) 100px auto;align-items:center;gap:16px;padding:11px;margin:9px 0;border:1px solid #eadfce;border-radius:14px;background:linear-gradient(110deg,#fffdf9,#faf4eb);box-shadow:0 2px 7px #6b4b1b08}
+.rpc-client-property-photo{height:92px;overflow:hidden;border-radius:10px;background:#f0e5d3}
+.rpc-client-property-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.rpc-client-property-photo .profile-photo,.rpc-client-property-photo .profile-photo-placeholder{width:100%;height:100%;border:0;border-radius:0;object-fit:cover}
+.rpc-client-property-name{font-weight:750;font-size:15px;color:#30251a}
+.rpc-client-property-main .rpc-client-code{margin:5px 0}
+.rpc-client-address{font-size:11px;color:#827564;margin-top:4px}
+.rpc-client-property-type{text-align:center;border-left:1px solid #e5d8c6;padding-left:12px;color:#70501f;font-size:13px}
+.rpc-client-property-type small{display:block;color:#9a8b78;font-size:9px;margin-top:3px}
+.rpc-client-property-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rpc-client-property-actions .btn{padding:7px 10px!important;font-size:10px!important;border-radius:9px!important;background:#fffaf2!important;border-color:#e4d4bc!important}
+.rpc-client-hidden-forms{display:none!important}
+.rpc-client-shell details.panel{display:block;margin:0 0 9px!important;border:1px solid #e8ddce!important;border-radius:12px!important;background:#fbf6ed!important}
+.rpc-client-shell details.panel>summary{padding:10px 14px!important;font-size:12px!important;color:#6b5638!important}
+.rpc-client-shell details.panel[open] .rpc-client-hidden-forms{display:block!important}
+.rpc-client-docs{margin:0 22px 22px;padding:0 2px}
+.rpc-client-docs>.panel{margin-top:12px!important;border-color:#e6d9c7!important;background:#fffdf9!important}
+.rpc-client-empty{padding:22px;text-align:center;color:#948572;border:1px dashed #ddcdb5;border-radius:12px;font-size:12px}
+@media(max-width:850px){.rpc-client-overview{grid-template-columns:72px 1fr auto}.rpc-client-avatar{width:66px;height:66px}.rpc-client-contact{grid-column:1/-1;border:0;border-top:1px solid #eadfce;padding:12px 0 0}.rpc-client-property{grid-template-columns:120px 1fr auto}.rpc-client-property-type{display:none}}
+@media(max-width:580px){#modal.romano-client-ficha{padding:7px!important}#modal.romano-client-ficha .modal-card{width:100%!important;max-height:96vh!important;border-radius:16px!important}.rpc-client-banner{padding:13px;gap:10px}.rpc-client-brand{min-width:0;padding-right:10px;grid-template-columns:28px 1fr}.rpc-client-brand strong{font-size:10px}.rpc-client-brand small{font-size:8px}.rpc-client-banner-title h2{font-size:19px}.rpc-client-banner-title p{font-size:9px}.rpc-client-overview{grid-template-columns:55px 1fr;padding:15px;gap:10px}.rpc-client-avatar{width:52px;height:52px;font-size:26px}.rpc-client-identity h2{font-size:21px}.rpc-client-contact{grid-column:1/-1}.rpc-client-actions{grid-column:1/-1;display:flex}.rpc-client-actions .btn{font-size:10px!important;padding:8px!important}.rpc-client-metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.rpc-client-section{margin:0 10px 12px;padding:12px}.rpc-client-section-head{align-items:flex-start}.rpc-client-section-head h3{font-size:17px}.rpc-client-property{grid-template-columns:82px 1fr;gap:9px}.rpc-client-property-photo{height:72px}.rpc-client-property-type{display:none}.rpc-client-property-actions{grid-column:1/-1;justify-content:flex-start}.rpc-client-docs{margin:0 12px 15px}}
 </style>
 </head>
 <body>
@@ -3105,7 +3161,7 @@ function romanoStyleServiceFicha(){
   grid.parentNode.insertBefore(hero,grid);
  }
 }
-function openModal(t,html){$("modalTitle").textContent=t;$("modalBody").innerHTML=html;$("modal").classList.remove("hidden");if(String(t).toLowerCase().includes("ficha del servicio"))romanoStyleServiceFicha();else $("modal").classList.remove("romano-service-ficha")}
+function openModal(t,html){$("modalTitle").textContent=t;$("modalBody").innerHTML=html;$("modal").classList.remove("hidden");$("modal").classList.toggle("romano-client-ficha",String(t).toLowerCase().includes("ficha del cliente"));if(String(t).toLowerCase().includes("ficha del servicio"))romanoStyleServiceFicha();else $("modal").classList.remove("romano-service-ficha")}
 window.__romanoOpenServiceFicha=async function(id){
   try{
     openModal("Ficha del servicio",'<div class="notice">Cargando ficha del servicio…</div>');
@@ -3540,8 +3596,9 @@ async function viewClient(id){
  if(demoMode){
   const x=demoFindClient(id);if(!x){toast("Cliente demo no encontrado");return}
   const ps=DEMO_PROPERTIES.filter(p=>p.client_id===id),photo=demoPhotoData(x.id);
-  const propsHtml=ps.length?ps.map(p=>clientPropertyInlineHtml(p,x,"demo")).join(""):'<div class="empty">No hay apartamentos asociados.</div>';
-  openModal("Ficha del cliente · DEMOSTRACIÓN",'<div class="demo-flag">DATOS FICTICIOS · NO PRODUCCIÓN</div><div style="display:flex;gap:15px;align-items:center;margin:12px 0">'+photoBox(photo,x.name,false)+'<div><h3 style="margin:0">'+esc(x.name)+'</h3><div class="muted">Código cliente: '+esc(x.client_code||x.id.replace("demo-","DEMO-").toUpperCase())+'</div></div></div><div class="two"><div><small class="muted">Email</small><p>'+esc(x.email||"—")+'</p></div><div><small class="muted">Teléfono</small><p>'+esc(x.phone||"—")+'</p></div></div><div class="panel" style="margin-top:15px"><div class="panel-head"><div><h3>Todos los apartamentos del cliente</h3><div class="muted">'+ps.length+' apartamento(s)</div></div></div>'+propsHtml+'</div>');
+  const propsHtml=ps.length?ps.map(p=>clientPropertyInlineHtml(p,x,"demo")).join(""):'<div class="rpc-client-empty">No hay inmuebles asociados a este cliente.</div>';
+  const propCards=ps.map(p=>'<div class="rpc-client-property"><div class="rpc-client-property-photo">'+photoBox(demoPropertyPhotoData(p.id),p.name,false)+'</div><div class="rpc-client-property-main"><div class="rpc-client-property-name">'+esc(p.name||"Apartamento")+'</div><span class="rpc-client-code">'+esc(p.code||"—")+'</span><div class="rpc-client-address">⌖ '+esc([p.city,p.country].filter(Boolean).join(", ")||"Dirección pendiente")+'</div></div><div class="rpc-client-property-type">'+esc(p.property_type||"—")+'</div><button class="btn" type="button" onclick="this.closest(\'.rpc-client-property\').nextElementSibling?.querySelector(\'summary\')?.click()">Ver ficha</button></div>'+clientPropertyInlineHtml(p,x,"demo")).join("");
+  openModal("Ficha del cliente",'<div class="rpc-client-shell"><div class="rpc-client-banner"><div class="rpc-client-brand"><span class="rpc-client-crown">♛</span><strong>ROMANO PARTNERS</strong><small>PROPERTY CARE</small></div><div class="rpc-client-banner-title"><h2>Ficha del cliente</h2><p>Gestión del cliente, propiedades y servicios</p></div></div><div class="rpc-client-overview"><div class="rpc-client-avatar">'+esc((x.name||"R").trim().charAt(0).toUpperCase())+'</div><div class="rpc-client-identity"><h2>'+esc(x.name)+'</h2><span class="rpc-client-code">'+esc(x.client_code||x.id.replace("demo-","DEMO-").toUpperCase())+'</span><span class="rpc-client-status">● Cliente demo</span></div><div class="rpc-client-contact"><div>✉ '+esc(x.email||"Email no indicado")+'</div><div>☎ '+esc(x.phone||"Teléfono no indicado")+'</div><div>▤ '+esc(x.notes||"Sin observaciones")+'</div></div><div class="rpc-client-actions"><button class="btn gold" onclick="editClient(\''+esc(id)+'\')">✎ Editar cliente</button><button class="btn" onclick="newClientProperty(\''+esc(id)+'\')">＋ Nuevo inmueble</button></div></div><div class="rpc-client-metrics"><div><strong>'+ps.length+'</strong><span>Propiedades</span></div><div><strong>'+esc(x.client_code||"—")+'</strong><span>Código de cliente</span></div><div><strong>Demo</strong><span>Tipo de registro</span></div></div><section class="rpc-client-section"><div class="rpc-client-section-head"><div><h3>Propiedades del cliente</h3><p>Inmuebles asociados a este cliente</p></div><button class="btn gold" onclick="newClientProperty(\''+esc(id)+'\')">＋ Añadir propiedad</button></div>'+propCards+'</section><div class="rpc-client-hidden-forms">'+propsHtml+'</div></div>');
   return;
  }
  const r=await sb.from("clients").select("*").eq("id",id).single();if(r.error){toast(r.error.message);return}
@@ -3549,10 +3606,12 @@ async function viewClient(id){
  const pr=await sb.from("properties").select("id,name,code,property_type,city,address,country,status,photo_url,beds_single,beds_double,latitude,longitude").eq("client_id",id).order("created_at",{ascending:false});
  if(pr.error){toast(pr.error.message);return}
  const ps=pr.data||[];
- const propsHtml=ps.length?ps.map(p=>clientPropertyInlineHtml(p,x,"real")).join(""):'<div class="empty">No hay apartamentos asociados a este cliente.</div>';
- let docs=[];
- try{docs=await loadClientDocuments(id)}catch(e){toast(e.message||"No se pudieron cargar los documentos.")}
- openModal("Ficha del cliente",'<div class="two"><div><small class="muted">Nombre</small><p><strong>'+esc(x.name)+'</strong></p></div><div><small class="muted">Código</small><p>'+esc(x.client_code||"—")+'</p></div><div><small class="muted">Email</small><p>'+esc(x.email||"—")+'</p></div><div><small class="muted">Teléfono</small><p>'+esc(x.phone||"—")+'</p></div><div style="grid-column:1/-1"><small class="muted">Observaciones</small><p>'+esc(x.notes||"—")+'</p></div></div><div class="actions" style="margin:15px 0"><button class="btn" onclick="editClient(\''+esc(id)+'\')">Editar cliente</button><button class="btn gold" onclick="newClientProperty(\''+esc(id)+'\')">+ Nuevo inmueble</button></div><div class="panel" style="margin-top:15px"><div class="panel-head"><div><h3>Todos los apartamentos del cliente</h3><div class="muted">'+ps.length+' apartamento(s)</div></div></div>'+propsHtml+'</div><div id="romanoClientDocuments_'+esc(id)+'">'+clientDocumentsHtml(id,docs)+'</div>');
+ const signedPhotos=await Promise.all(ps.map(async p=>p.photo_url?(await sb.storage.from("property-media").createSignedUrl(p.photo_url,900)).data?.signedUrl||"": ""));
+ const docs=await loadClientDocuments(id).catch(e=>{toast(e.message||"No se pudieron cargar los documentos.");return []});
+ const propsHtml=ps.length?ps.map(p=>clientPropertyInlineHtml(p,x,"real")).join(""):'<div class="rpc-client-empty">No hay inmuebles asociados a este cliente.</div>';
+ const propCards=ps.map((p,i)=>'<div class="rpc-client-property"><div class="rpc-client-property-photo">'+(signedPhotos[i]?'<img src="'+esc(signedPhotos[i])+'" alt="'+esc(p.name||"Propiedad")+'">':photoBox("",p.name,false))+'</div><div class="rpc-client-property-main"><div class="rpc-client-property-name">'+esc(p.name||"Apartamento")+'</div><span class="rpc-client-code">'+esc(p.code||"—")+'</span><div class="rpc-client-address">⌖ '+esc([p.address,p.city,p.country].filter(Boolean).join(", ")||"Dirección pendiente")+'</div></div><div class="rpc-client-property-type"><strong>'+esc(p.property_type||"—")+'</strong><small>Tipología</small></div><div class="rpc-client-property-actions"><button class="btn" type="button" onclick="viewProperty(\''+esc(p.id)+'\')">◉ Ver</button><button class="btn" type="button" onclick="editProperty(\''+esc(p.id)+'\')">✎ Editar</button></div></div>'+clientPropertyInlineHtml(p,x,"real")).join("");
+ const active=String(x.status||"active").toLowerCase();
+ openModal("Ficha del cliente",'<div class="rpc-client-shell"><div class="rpc-client-banner"><div class="rpc-client-brand"><span class="rpc-client-crown">♛</span><strong>ROMANO PARTNERS</strong><small>PROPERTY CARE</small></div><div class="rpc-client-banner-title"><h2>Ficha del cliente</h2><p>Gestión completa del cliente, propiedades y servicios</p></div></div><div class="rpc-client-overview"><div class="rpc-client-avatar">'+esc((x.name||"R").trim().charAt(0).toUpperCase())+'</div><div class="rpc-client-identity"><h2>'+esc(x.name)+'</h2><span class="rpc-client-code">'+esc(x.client_code||"—")+'</span><span class="rpc-client-status '+(active==="active"||active==="activo"?"":"inactive")+'">● '+(active==="active"||active==="activo"?"Cliente activo":"Cliente")+'</span></div><div class="rpc-client-contact"><div>✉ '+esc(x.email||"Email no indicado")+'</div><div>☎ '+esc(x.phone||"Teléfono no indicado")+'</div><div>▤ '+esc(x.notes||"Sin observaciones")+'</div></div><div class="rpc-client-actions"><button class="btn gold" onclick="editClient(\''+esc(id)+'\')">✎ Editar cliente</button><button class="btn" onclick="newClientProperty(\''+esc(id)+'\')">＋ Nuevo inmueble</button></div></div><div class="rpc-client-metrics"><div><strong>'+ps.length+'</strong><span>Propiedades</span></div><div><strong>'+docs.length+'</strong><span>Documentos</span></div><div><strong>'+esc(x.client_code||"—")+'</strong><span>Código de cliente</span></div><div><strong>'+(active==="active"||active==="activo"?"Activo":"Registrado")+'</strong><span>Estado</span></div></div><section class="rpc-client-section"><div class="rpc-client-section-head"><div><h3>Propiedades del cliente</h3><p>Listado de inmuebles asociados a este cliente</p></div><button class="btn gold" onclick="newClientProperty(\''+esc(id)+'\')">＋ Añadir propiedad</button></div>'+propCards+'</section><section class="rpc-client-docs"><h3>Documentación del cliente</h3><p>Contratos, facturas y documentos asociados</p>'+clientDocumentsHtml(id,docs)+'</section><div class="rpc-client-hidden-forms">'+propsHtml+'</div></div>');
 }
 async function viewProperty(id){
  if(demoMode){
