@@ -312,6 +312,7 @@ button[data-action="create"],button[data-action="save"]{
 @media (max-width:767px){#app .main,#app .content,#app .panel,#app .modal-card,#app .grid,#app .two,#app .wizard-grid{min-width:0;max-width:100%;box-sizing:border-box}#app .content{padding-bottom:max(24px,env(safe-area-inset-bottom))!important}#app .modal{padding:env(safe-area-inset-top,8px) 8px env(safe-area-inset-bottom,8px)!important}#app .modal-card{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px)!important;overflow:auto!important;-webkit-overflow-scrolling:touch}#app input,#app select,#app textarea{font-size:16px!important;max-width:100%;min-width:0}#app img{max-width:100%}}
 @media (min-width:768px) and (max-width:1199px){#app .content,#app .panel,#app .modal-card,#app .grid,#app .two,#app .wizard-grid{min-width:0;max-width:100%;box-sizing:border-box}#app .modal-card{max-height:calc(100dvh - 24px);overflow:auto}}
 @media (min-width:1200px){#app .content,#app .panel,#app .modal-card,#app .grid,#app .two,#app .wizard-grid{min-width:0;box-sizing:border-box}}
+@keyframes romanoTimerPulse{from{filter:brightness(1)}to{filter:brightness(.72)}}
 </style></style></style><style id="romano-urgent-cleaning-style">.service-urgent-badge{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:5px 9px;border-radius:999px;background:#fff0ed;color:#a72d20;border:1px solid #efb7ad;font-size:10px;font-weight:800;letter-spacing:.06em}.services-flow{flex-wrap:wrap}.services-flow span{white-space:nowrap}</style>
 <style id="romano-service-status-buttons">.service-status-btn{background:#8a5a3b!important;color:#fff!important;border-color:#8a5a3b!important;font-weight:700}.service-status-btn.active{background:#2f80c9!important;color:#fff!important;border-color:#2f80c9!important}.service-status-btn:hover{background:#70472f!important;border-color:#70472f!important}.service-status-btn.active:hover{background:#256ea9!important;border-color:#256ea9!important}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style id="romano-premium-responsive">
@@ -3982,7 +3983,11 @@ async function renderCleaningTimerPanel(service,id){
   html+='<div class="actions"><button class="btn gold" onclick="acceptAssignedService(\''+id+'\')">ACEITAR PEDIDO · INICIAR SERVIÇO</button></div>';
  }
  if(timer){
-  html+='<div id="romanoCleaningTimerDisplay" style="font-size:38px;font-weight:800;text-align:center;padding:14px;color:#9b7436;font-variant-numeric:tabular-nums">--:--</div><div class="muted">'+Number(timer.base_minutes)+' min base + '+Number(timer.extra_minutes||0)+' min adicionales aprobados · '+(timer.status==="finished"?"Finalizado":"En marcha")+'</div>';
+  const timerElapsed=timer.finished_at?Math.max(0,Math.round((new Date(timer.finished_at)-new Date(timer.started_at))/60000)):Math.max(0,Math.floor((Date.now()-new Date(timer.started_at))/60000));
+  const timerOverdue=timer.status==="running"&&Date.now()>new Date(timer.started_at).getTime()+(Number(timer.base_minutes||0)+Number(timer.extra_minutes||0))*60000;
+  html+='<div id="romanoCleaningTimerDisplay" style="font-size:38px;font-weight:800;text-align:center;padding:14px;color:'+(timerOverdue?'#c62828':'#9b7436')+';font-variant-numeric:tabular-nums">'+(timer.status==="finished"?(Math.floor(timerElapsed/60).toString().padStart(2,"0")+":"+String(timerElapsed%60).padStart(2,"0")):"--:--")+'</div><div class="muted">'+Number(timer.base_minutes)+' min base + '+Number(timer.extra_minutes||0)+' min adicionales aprobados · '+(timer.status==="finished"?"Finalizado":"En marcha")+'</div>';
+  if(timerOverdue)html+='<div id="romanoCleaningTimerAlert" style="margin-top:10px;padding:13px;border-radius:12px;background:#b71c1c;color:white;font-weight:800;text-align:center;animation:romanoTimerPulse 1s infinite alternate">🔴 TIEMPO EXCEDIDO · LIMPIEZA AÚN NO FINALIZADA</div>';
+  if(timer.status==="finished")html+='<div style="margin-top:10px;padding:12px;border-radius:12px;background:#edf5ed;border:1px solid #b8d5b8"><b>Tiempo real registrado: '+timerElapsed+' minutos</b><div class="muted" style="margin-top:4px">Inicio: '+new Date(timer.started_at).toLocaleString("es-ES")+' · Fin del cronómetro: '+new Date(timer.finished_at).toLocaleString("es-ES")+'</div></div>';
   if(timer.status==="running"&&worker)html+='<div class="actions"><button class="btn gold" onclick="finishCleaningTimer(\''+id+'\')">PARAR CRONÓMETRO</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',5)">+5 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',10)">+10 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',15)">+15 min</button></div>';
   if(timer.status==="finished"&&worker&&service.status!=="supervision_pending")html+='<div class="actions"><button class="btn gold" onclick="requestCleaningSupervision(\''+id+'\')">SOLICITAR SUPERVISÃO</button></div>';
   startCleaningTimerTicker(timer);
@@ -4010,19 +4015,25 @@ function cleaningTimerBeep(isEnd){
 function startCleaningTimerTicker(timer){
  if(window.__romanoTimerInterval)clearInterval(window.__romanoTimerInterval);
  if(window.__romanoTimerSync)clearInterval(window.__romanoTimerSync);
- if(!timer||timer.status!=="running")return;
+ if(!timer)return;
  let activeTimer=timer;
  const tick=()=>{
-  const end=new Date(activeTimer.started_at).getTime()+(Number(activeTimer.base_minutes||0)+Number(activeTimer.extra_minutes||0))*60000;
-  const seconds=Math.max(0,Math.ceil((end-Date.now())/1000));
+  const started=new Date(activeTimer.started_at).getTime();
+  const end=started+(Number(activeTimer.base_minutes||0)+Number(activeTimer.extra_minutes||0))*60000;
+  const now=Date.now(),finished=activeTimer.status==="finished",overdue=!finished&&now>end;
+  const elapsed=Math.max(0,Math.floor(((finished&&activeTimer.finished_at?new Date(activeTimer.finished_at).getTime():now)-started)/1000));
+  const seconds=finished?elapsed:(overdue?now-end:end-now);
   const el=document.getElementById("romanoCleaningTimerDisplay");
-  if(el)el.textContent=Math.floor(seconds/60).toString().padStart(2,"0")+":"+Math.floor(seconds%60).toString().padStart(2,"0");
+  if(el){el.textContent=Math.floor(seconds/60).toString().padStart(2,"0")+":"+Math.floor(seconds%60).toString().padStart(2,"0");el.style.color=overdue?"#c62828":(finished?"#397344":"#9b7436");}
+  let alert=document.getElementById("romanoCleaningTimerAlert");
+  if(overdue&&!alert&&el){alert=document.createElement("div");alert.id="romanoCleaningTimerAlert";alert.style.cssText="margin-top:10px;padding:13px;border-radius:12px;background:#b71c1c;color:white;font-weight:800;text-align:center;animation:romanoTimerPulse 1s infinite alternate";alert.textContent="🔴 TEMPO EXCEDIDO · LIMPEZA AINDA NÃO FINALIZADA";el.insertAdjacentElement("afterend",alert);}
+  if(!overdue&&alert)alert.remove();
   window.__romanoTimerAlarms=window.__romanoTimerAlarms||{};
   const key=activeTimer.service_id||activeTimer.id;
-  if(seconds>0&&seconds<=300&&!window.__romanoTimerAlarms[key+"_5"]){window.__romanoTimerAlarms[key+"_5"]=true;cleaningTimerBeep(false);}
-  if(seconds===0&&!window.__romanoTimerAlarms[key+"_0"]){window.__romanoTimerAlarms[key+"_0"]=true;cleaningTimerBeep(true);}
+  if(!finished&&seconds>0&&seconds<=300&&!window.__romanoTimerAlarms[key+"_5"]){window.__romanoTimerAlarms[key+"_5"]=true;cleaningTimerBeep(false);}
+  if(!finished&&overdue&&!window.__romanoTimerAlarms[key+"_overdue"]){window.__romanoTimerAlarms[key+"_overdue"]=true;cleaningTimerBeep(true);}
  };
- tick();window.__romanoTimerInterval=setInterval(tick,1000);window.__romanoTimerSync=setInterval(async()=>{const q=await sb.from("cleaning_service_timers").select("*").eq("service_id",activeTimer.service_id).maybeSingle();if(q.data){activeTimer=q.data;if(activeTimer.status!=="running"){clearInterval(window.__romanoTimerInterval);clearInterval(window.__romanoTimerSync);}tick();}},12000);
+ tick();if(activeTimer.status==="running"){window.__romanoTimerInterval=setInterval(tick,1000);window.__romanoTimerSync=setInterval(async()=>{const q=await sb.from("cleaning_service_timers").select("*").eq("service_id",activeTimer.service_id).maybeSingle();if(q.data){activeTimer=q.data;if(activeTimer.status!=="running"){clearInterval(window.__romanoTimerInterval);clearInterval(window.__romanoTimerSync);}tick();}},12000);}
 }
 async function startCleaningTimer(id){prepareCleaningTimerAudio();const r=await sb.rpc("start_cleaning_service_timer",{p_service_id:id});if(r.error){toast(r.error.message);return;}toast("Cronómetro compartido iniciado para todo el equipo.");await viewService(id);}
 async function requestCleaningExtension(id,minutes){const reason=prompt("Motivo (opcional):")||"";const r=await sb.rpc("request_cleaning_timer_extension",{p_service_id:id,p_minutes:minutes,p_reason:reason});if(r.error){toast(r.error.message);return;}toast("Solicitud de extensión enviada.");await viewService(id);}
