@@ -4634,7 +4634,7 @@ async function renderCalendar(){/* production deploy trigger: calendar only */
    .sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at));
 
  const monthLabel=first.toLocaleDateString("es-ES",{month:"long",year:"numeric"});
- let h='<div class="rpc-calendar"><div class="rpc-calendar-head"><div class="rpc-calendar-title"><div class="rpc-calendar-icon">▦</div><div><h2>'+esc(isEmployee?"Mi calendario":"Calendario de Servicios")+'</h2><p>'+esc(isEmployee?"Mes completo · seleccione un día para ver sus servicios asignados.":"Mes completo de servicios y operaciones")+'</p></div></div><div class="rpc-calendar-actions"><button class="btn" type="button" onclick="romanoCalendarMonthOffset(-1)">‹</button><span class="rpc-week-label">'+esc(monthLabel.charAt(0).toUpperCase()+monthLabel.slice(1))+'</span><button class="btn" type="button" onclick="romanoCalendarMonthOffset(1)">›</button><button class="btn gold" type="button" onclick="romanoCalendarToday()">Hoy</button>'+(canCreateService?(currentRole==="maintenance_technician"?'<button class="btn dark" type="button" onclick="newMaintenanceServicePremium()">＋ Servicio mantenimiento</button>':'<button class="btn dark" type="button" onclick="newServicePremium()">＋ Nuevo servicio ▾</button>'):"")+'</div></div><div class="rpc-month-grid">';
+ let h='<div class="rpc-calendar"><style>.rpc-calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:14px;align-items:start}.rpc-calendar-day-panel{background:#fffdf9;border:1px solid #e5dac8;border-radius:18px;padding:14px;max-height:calc(100vh - 190px);overflow:auto;position:sticky;top:12px}.rpc-calendar-day-panel .rpc-service-card{margin-top:10px}.rpc-calendar-day-panel .rpc-service-photo{height:105px}@media(max-width:900px){.rpc-calendar-layout{grid-template-columns:1fr}.rpc-calendar-day-panel{position:static;max-height:none}}@media(max-width:560px){.rpc-calendar-day-panel{padding:10px}.rpc-calendar-day-panel .rpc-service-card{grid-template-columns:84px minmax(0,1fr)}.rpc-calendar-day-panel .rpc-service-photo{height:90px}}</style><div class="rpc-calendar-head"><div class="rpc-calendar-title"><div class="rpc-calendar-icon">▦</div><div><h2>'+esc(isEmployee?"Mi calendario":"Calendario de Servicios")+'</h2><p>'+esc(isEmployee?"Mes completo · seleccione un día para ver sus servicios asignados.":"Mes completo de servicios y operaciones")+'</p></div></div><div class="rpc-calendar-actions"><button class="btn" type="button" onclick="romanoCalendarMonthOffset(-1)">‹</button><span class="rpc-week-label">'+esc(monthLabel.charAt(0).toUpperCase()+monthLabel.slice(1))+'</span><button class="btn" type="button" onclick="romanoCalendarMonthOffset(1)">›</button><button class="btn gold" type="button" onclick="romanoCalendarToday()">Hoy</button>'+(canCreateService?(currentRole==="maintenance_technician"?'<button class="btn dark" type="button" onclick="newMaintenanceServicePremium()">＋ Servicio mantenimiento</button>':'<button class="btn dark" type="button" onclick="newServicePremium()">＋ Nuevo servicio ▾</button>'):"")+'</div></div><div class="rpc-calendar-layout"><div class="rpc-month-grid">';
  const weekday=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
  weekday.forEach(d=>h+='<div class="rpc-month-weekday">'+d+'</div>');
  gridDays.forEach(d=>{
@@ -4656,18 +4656,15 @@ async function renderCalendar(){/* production deploy trigger: calendar only */
  });
  h+='</div>';
 
- if(isEmployee){
-   const safeSelectedDate=new Date(selectedKey+"T12:00:00");
-   h+='<div class="panel" style="margin-top:14px"><div class="panel-head"><div><h3>Servicios del '+esc(safeSelectedDate.toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long"}))+'</h3><div class="muted">'+selectedRows.length+' servicio(s) asignado(s)</div></div></div>';
-   if(!selectedRows.length) h+='<div class="empty">No tienes servicios asignados para este día.</div>';
-   else selectedRows.forEach(s=>{
-     const p=props[s.property_id]||{};
-     const cl=clients[s.client_id]||clients[p.client_id]||{};
-     const em=employees[s.assigned_employee_id]||{};
-     h+=rpcCalendarServiceCard(s,p,cl,em,false);
-   });
-   h+='</div>';
- }
+ h+='</div><aside class="rpc-calendar-day-panel"><div class="panel-head"><div><h3>Servicios del '+esc(new Date(selectedKey+"T12:00:00").toLocaleDateString("es-ES",{weekday:"long",day:"2-digit",month:"long"}))+'</h3><div class="muted">'+selectedRows.length+' servicio(s) · '+(isEmployee?"asignados a ti":"todos los servicios del día")+'</div></div></div>';
+ if(!selectedRows.length) h+='<div class="empty">'+(isEmployee?"No tienes servicios asignados para este día.":"No hay servicios programados para este día.")+'</div>';
+ else selectedRows.forEach(s=>{
+   const p=props[s.property_id]||{};
+   const cl=clients[s.client_id]||clients[p.client_id]||{};
+   const em=employees[s.assigned_employee_id]||{};
+   h+=rpcCalendarServiceCard(s,p,cl,em,false);
+ });
+ h+='<button class="btn gold" type="button" style="width:100%;margin-top:12px" onclick="window.__employeeCalendarDay=\''+selectedKey+'\';renderCalendar()">Actualizar lista</button></aside></div>';
 
  h+='<div class="rpc-calendar-legend"><span>● Programado</span><span>● A camino</span><span>● Iniciado</span><span>● Pausado</span><span>● Finalizado</span></div></div>';
  $("content").innerHTML=h;
