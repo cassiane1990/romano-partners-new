@@ -1,0 +1,51 @@
+name: Publish app version marker
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  version-marker:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Update version marker for every production change
+        shell: bash
+        run: |
+          BUILD="romano-${GITHUB_SHA}"
+          SHORT="${GITHUB_SHA::12}"
+          printf '{\n  "build": "%s"\n}\n' "$BUILD" > version.json
+          python - <<'PY'
+          import os, re
+          build = "romano-" + os.environ["GITHUB_SHA"]
+          short = os.environ["GITHUB_SHA"][:12]
+          p = "index.html"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'(<meta name="romano-build" content=")[^"]*(">)', r'\g<1>' + build + r'\g<2>', s, count=1)
+          if n != 1:
+              raise SystemExit("romano-build meta marker not found exactly once")
+          open(p, "w", encoding="utf-8").write(s)
+          p = "sw.js"
+          s = open(p, encoding="utf-8").read()
+          s, n = re.subn(r'const CACHE="[^"]+"', 'const CACHE="romano-pwa-' + short + '"', s, count=1)
+          if n != 1:
+              raise SystemExit("Service worker cache marker not found exactly once")
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json index.html sw.js
+          if git diff --cached --quiet; then
+            echo "Version marker already current."
+            exit 0
+          fi
+          git commit -m "chore: publish app version marker [skip ci]"
+          git push
