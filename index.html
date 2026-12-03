@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-03-romano-calendar-premium-v73">
+<head><meta name="romano-build" content="2026-12-03-romano-admin-timer-extension-v74">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -4348,6 +4348,7 @@ async function renderCleaningTimerPanel(service,id){
   if(timerOverdue)html+='<div id="romanoCleaningTimerAlert" style="margin-top:10px;padding:13px;border-radius:12px;background:#b71c1c;color:white;font-weight:800;text-align:center;animation:romanoTimerPulse 1s infinite alternate">🔴 TIEMPO EXCEDIDO · LIMPIEZA AÚN NO FINALIZADA</div>';
   if(timer.status==="finished")html+='<div style="margin-top:10px;padding:12px;border-radius:12px;background:#edf5ed;border:1px solid #b8d5b8"><b>Tiempo real registrado: '+timerElapsedLabel+'</b><div class="muted" style="margin-top:4px">Evidencias anexadas: '+evidenceCount+' fotos/vídeos · Inicio: '+new Date(timer.started_at).toLocaleString("es-ES")+' · Fin del cronómetro: '+new Date(timer.finished_at).toLocaleString("es-ES")+'</div></div>';
   if(timer.status==="running"&&worker)html+='<div class="actions"><button class="btn gold" onclick="finishCleaningTimer(\''+id+'\')">PARAR CRONÓMETRO</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',5)">+5 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',10)">+10 min</button><button class="btn" onclick="requestCleaningExtension(\''+id+'\',15)">+15 min</button></div>';
+  if(timer.status==="running"&&manager)html+='<div class="actions" style="margin-top:8px"><button class="btn gold" onclick="addCleaningTimerTime(\''+id+'\')">＋ ACRESCENTAR TEMPO</button></div>';
   if(timer.status==="finished"&&worker&&service.status!=="supervision_pending")html+='<div class="actions"><button class="btn gold" onclick="requestCleaningSupervision(\''+id+'\')">SOLICITAR SUPERVISÃO</button></div>';
   startCleaningTimerTicker(timer);
  }else{
@@ -4397,6 +4398,8 @@ function startCleaningTimerTicker(timer){
 async function startCleaningTimer(id){prepareCleaningTimerAudio();const r=await sb.rpc("start_cleaning_service_timer",{p_service_id:id});if(r.error){toast(r.error.message);return;}toast("Cronómetro compartido iniciado para todo el equipo.");await viewService(id);}
 async function requestCleaningExtension(id,minutes){const reason=prompt("Motivo (opcional):")||"";const r=await sb.rpc("request_cleaning_timer_extension",{p_service_id:id,p_minutes:minutes,p_reason:reason});if(r.error){toast(r.error.message);return;}toast("Solicitud de extensión enviada.");await viewService(id);}
 async function reviewCleaningExtension(requestId,approve,serviceId){const r=await sb.rpc("review_cleaning_timer_extension",{p_request_id:requestId,p_approve:approve});if(r.error){toast(r.error.message);return;}toast(approve?"Extensión aprobada.":"Extensión rechazada.");await viewService(serviceId);}
+
+async function addCleaningTimerTime(id){const raw=prompt("Quantos minutos deseja acrescentar? (5 a 240, em múltiplos de 5)","30");if(raw===null)return;const minutes=Number(raw);if(!Number.isInteger(minutes)||minutes<5||minutes>240||minutes%5!==0){toast("Introduza entre 5 e 240 minutos, em múltiplos de 5.");return;}const reason=prompt("Motivo do tempo adicional:","Limpeza profunda");if(reason===null)return;const r=await sb.rpc("add_cleaning_timer_extension",{p_service_id:id,p_minutes:minutes,p_reason:reason});if(r.error){toast(r.error.message);return;}toast("Foram acrescentados "+minutes+" minutos ao cronómetro da equipa.");await viewService(id);}
 async function finishCleaningTimer(id){const r=await sb.rpc("finish_cleaning_service_timer",{p_service_id:id});if(r.error){toast(r.error.message);return;}toast("Tiempo finalizado. Ya puede solicitar supervisión.");await viewService(id);}
 
 async function uploadServiceMedia(serviceId){
