@@ -1884,16 +1884,18 @@ function romanoIsServiceScheduledToday(service){
 async function renderServicesMaster(){
  const r=demoMode?{data:DEMO_SERVICES,error:null}:{data:null,error:null};
  if(!demoMode){
-   let q=sb.from("services").select("id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,supervisor_approved_at,property_id,client_id").order("scheduled_at",{ascending:true}).limit(500);
-   if(role()==="client"){
-     const own=await sb.from("clients").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle();
-     if(own.error){r.data=[];r.error=own.error}
-     else if(own.data?.id)q=q.eq("client_id",own.data.id);
-     else{r.data=[];r.error=null}
-   }else if(["employee","maintenance_technician"].includes(role())){
-     q=q.eq("assigned_employee_id",currentUser.id);
+   if(["employee","maintenance_technician"].includes(role())){
+     try{r.data=await loadEmployeeOperationalServices()}catch(e){r.data=[];r.error=e}
+   }else{
+     let q=sb.from("services").select("id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,supervisor_approved_at,property_id,client_id").order("scheduled_at",{ascending:true}).limit(500);
+     if(role()==="client"){
+       const own=await sb.from("clients").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle();
+       if(own.error){r.data=[];r.error=own.error}
+       else if(own.data?.id)q=q.eq("client_id",own.data.id);
+       else{r.data=[];r.error=null}
+     }
+     if(!r.error){const qr=await q;r.data=qr.data;r.error=qr.error}
    }
-   if(!r.error){const qr=await q;r.data=qr.data;r.error=qr.error;if(!r.error&&["employee","maintenance_technician"].includes(role())){try{r.data=await loadEmployeeOperationalServices()}catch(e){r.data=[];r.error=e}}}
  }
  let fin={};
  if(canSeeFinance()&&r.data?.length){
@@ -3173,7 +3175,7 @@ window.__romanoOpenServiceFicha=async function(id){
     toast("No se pudo abrir la ficha: "+msg);
   }
 };
-function closeModal(){$("modal").classList.add("hidden");if(window.__romanoCurrentPage==="services"&&typeof renderServicesMaster==="function"){renderServicesMaster().catch(e=>console.error("No se pudo actualizar la lista de servicios:",e));}}
+function closeModal(){const modal=$("modal");const refreshServices=modal?.dataset.romanoServiceDetail==="1"&&window.__romanoCurrentPage==="services";if(modal){modal.classList.add("hidden");delete modal.dataset.romanoServiceDetail;}if(refreshServices&&typeof renderServicesMaster==="function"){renderServicesMaster().catch(e=>console.error("No se pudo actualizar la lista de servicios:",e));}}
 function closeMobileMenu(){const a=$("app");if(a)a.classList.remove("mobile-menu-open")}
 function toggleMobileMenu(){const a=$("app");if(a)a.classList.toggle("mobile-menu-open")}
 document.addEventListener("click",e=>{
@@ -4060,6 +4062,7 @@ async function saveServiceOccurrence(event,serviceId,propertyId){
 }
 async function viewService(id){
  openModal("Ficha del servicio",'<div class="notice">Cargando ficha del servicio…</div>');
+ const serviceModal=$("modal");if(serviceModal)serviceModal.dataset.romanoServiceDetail="1";
  try{
  if(demoMode){
   const x=DEMO_SERVICES.find(s=>s.id===id);if(!x){toast("Servicio demo no encontrado");return}
