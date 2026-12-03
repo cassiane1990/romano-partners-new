@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="2026-12-03-romano-admin-timer-extension-v74">
+<head><meta name="romano-build" content="2026-12-03-romano-cleaning-timer-fix-v75">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -4382,7 +4382,7 @@ function startCleaningTimerTicker(timer){
   const end=started+(Number(activeTimer.base_minutes||0)+Number(activeTimer.extra_minutes||0))*60000;
   const now=Date.now(),finished=activeTimer.status==="finished",overdue=!finished&&now>end;
   const elapsed=Math.max(0,Math.floor(((finished&&activeTimer.finished_at?new Date(activeTimer.finished_at).getTime():now)-started)/1000));
-  const seconds=finished?elapsed:(overdue?now-end:end-now);
+  const seconds=finished?elapsed:Math.max(0,Math.floor(Math.abs(end-now)/1000));
   const el=document.getElementById("romanoCleaningTimerDisplay");
   if(el){el.textContent=Math.floor(seconds/60).toString().padStart(2,"0")+":"+Math.floor(seconds%60).toString().padStart(2,"0");el.style.color=overdue?"#c62828":(finished?"#397344":"#9b7436");}
   let alert=document.getElementById("romanoCleaningTimerAlert");
