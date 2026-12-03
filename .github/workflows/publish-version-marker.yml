@@ -29,7 +29,7 @@ jobs:
           short = os.environ["GITHUB_SHA"][:12]
           p = "index.html"
           s = open(p, encoding="utf-8").read()
-          s, n = re.subn(r'(<meta name="romano-build" content=")[^"]*(">)', r'\\g<1>' + build + r'\\g<2>', s, count=1)
+          s, n = re.subn(r'(<meta name="romano-build" content=")[^"]*(">)', r'\g<1>' + build + r'\g<2>', s, count=1)
           if n != 1:
               raise SystemExit("romano-build meta marker not found exactly once")
           open(p, "w", encoding="utf-8").write(s)
