@@ -5877,8 +5877,8 @@ async function registerRomanoServiceWorker(){
    window.__romanoSWControllerWatch=true;
    navigator.serviceWorker.addEventListener("controllerchange",()=>{
     window.__romanoUpdatePending=true;
-    // Atualiza todas as instalações assim que for seguro, preservando formulários e operações em curso.
-    setTimeout(()=>romanoApplyPendingUpdate(),1500);
+    // A nova versão fica disponível sem interromper o trabalho; todos os perfis recebem o aviso e atualizam ao tocar.
+    showRomanoUpdateNotice();
    });
   }
   const reg=await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
@@ -5952,7 +5952,7 @@ window.addEventListener("focus",()=>{checkRomanoProductionUpdate()},{passive:tru
 window.addEventListener("pageshow",()=>{registerRomanoServiceWorker().catch(()=>{});checkRomanoProductionUpdate()},{passive:true});
 function scheduleRomanoSWUpdates(){
  if(__romanoSWUpdateTimer)clearInterval(__romanoSWUpdateTimer);
- __romanoSWUpdateTimer=setInterval(()=>{registerRomanoServiceWorker().catch(()=>{});checkRomanoProductionUpdate()},120000);
+ __romanoSWUpdateTimer=setInterval(()=>{registerRomanoServiceWorker().catch(()=>{});checkRomanoProductionUpdate()},15000);
 }
 scheduleRomanoSWUpdates();
 async function testBackgroundNotification(){
