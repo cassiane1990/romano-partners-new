@@ -3173,7 +3173,7 @@ window.__romanoOpenServiceFicha=async function(id){
     toast("No se pudo abrir la ficha: "+msg);
   }
 };
-function closeModal(){$("modal").classList.add("hidden")}
+function closeModal(){$("modal").classList.add("hidden");if(window.__romanoCurrentPage==="services"&&typeof renderServicesMaster==="function"){renderServicesMaster().catch(e=>console.error("No se pudo actualizar la lista de servicios:",e));}}
 function closeMobileMenu(){const a=$("app");if(a)a.classList.remove("mobile-menu-open")}
 function toggleMobileMenu(){const a=$("app");if(a)a.classList.toggle("mobile-menu-open")}
 document.addEventListener("click",e=>{
