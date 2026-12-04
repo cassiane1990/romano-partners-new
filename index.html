@@ -4047,7 +4047,7 @@ async function saveServiceOccurrence(event,serviceId,propertyId){
   if(occurrence.error||!occurrence.data)throw new Error(occurrence.error?.message||"Não foi possível criar a ocorrência.");
   let saved=0;const failures=[];
   for(const file of files){
-   const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,""),path=currentProfile.company_id+"/"+propertyId+"/"+currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,""),path=currentProfile.company_id+"/"+propertyId+"/"+currentUser.id+"/"+occurrence.data.id+"/"+crypto.randomUUID()+"."+ext;
    const up=await sb.storage.from("property-media").upload(path,file,{upsert:false,contentType:file.type});
    if(up.error){failures.push(file.name+": "+up.error.message);continue}
    const ins=await sb.from("property_media").insert({company_id:currentProfile.company_id,property_id:propertyId,media_type:file.type.startsWith("video/")?"video":"image",title:("[OCORRÊNCIA] "+kind+" · "+description).slice(0,1000),storage_path:path,file_name:file.name,mime_type:file.type,size_bytes:file.size,uploaded_by:currentUser.id,service_id:serviceId,occurrence_id:occurrence.data.id});
