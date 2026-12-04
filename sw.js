@@ -22,13 +22,13 @@ self.addEventListener("fetch",event=>{
  }
  if(staticAsset&&!url.search){
   event.respondWith((async()=>{
-   const cached=await caches.match(req);
    const refresh=fetch(req).then(async response=>{
     if(response.ok){const cache=await caches.open(CACHE);await cache.put(req,response.clone());}
     return response;
    });
-   if(cached){event.waitUntil(refresh.catch(()=>{}));return cached;}
-   return refresh;
+   event.waitUntil(refresh.catch(()=>{}));
+   const cached=await caches.match(req);
+   return cached||refresh;
   })());
  }
 });
