@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="romano-e6ccaf84d704be788bdad65a330c27fce41e0d97">
+<head><meta name="romano-build" content="romano-20261204-timer-supervision-fix-01">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -3745,32 +3745,25 @@ async function toggleServiceChecklist(itemId,checked,serviceId){
  if(r.error){toast(r.error.message);return} await viewService(serviceId);
 }
 async function requestCleaningSupervision(serviceId){
- if(role()!=="employee"){serviceActionError("Solo un funcionario de limpieza asignado al servicio puede solicitar la supervisión.");return}
- clearServiceActionError();
- const current=await sb.from("services").select("id,code,service_type,property_id,client_id,status,company_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
- if(current.error){serviceActionError(current.error.message);return}
- if(!["in_progress","paused"].includes(current.data.status)){serviceActionError("Primero debe iniciar el servicio. Estado actual: "+(statusNames[current.data.status]||current.data.status)+".");return}
- const media=await sb.from("service_media").select("id").eq("service_id",serviceId).in("media_type",["photo","image","video"]).limit(5);
- if(media.error){serviceActionError(media.error.message);return}
- if((media.data||[]).length<5){serviceActionError("Adicione pelo menos 5 fotos ou vídeos antes de solicitar a supervisão.");return}
- const update=await sb.rpc("request_cleaning_supervision",{p_service_id:serviceId});
- if(update.error){serviceActionError("No se pudo enviar la limpieza a supervisión: "+update.error.message);return}
- const recipientsQ=await sb.from("profiles").select("id").eq("company_id",currentProfile.company_id).in("role",["admin","supervisor"]).eq("active",true);
- if(recipientsQ.error){console.error("Supervisão enviada, mas não foi possível listar Admin/Supervisor:",recipientsQ.error.message)}
- else{
-  const recipients=[...new Set((recipientsQ.data||[]).map(p=>p.id).filter(Boolean))];
-  if(recipients.length){
-   const property=await sb.from("properties").select("name,code,address,city").eq("id",current.data.property_id).maybeSingle();
-   const client=await sb.from("clients").select("name").eq("id",current.data.client_id).maybeSingle();
-   const p=property.data||{},cl=client.data||{};
-   const body="SERVICE_ID:"+serviceId+" · Serviço: "+(current.data.code||"—")+" · Cliente: "+(cl.name||"—")+" · Apartamento: "+(p.name||p.code||"—")+" · Morada: "+[p.address,p.city].filter(Boolean).join(", ")+" · Funcionário: "+(currentProfile.full_name||currentUser.email||"—")+". A limpeza aguarda revisão das fotos e supervisão.";
-   const notices=recipients.map(recipient_id=>({company_id:currentProfile.company_id,recipient_id,title:"Limpeza aguardando supervisão",body,severity:"high",related_object_type:"service",related_object_id:serviceId}));
-   const sent=await sb.from("notifications").insert(notices);
-   if(sent.error){console.error("Falha ao enviar aviso de supervisão:",sent.error.message);toast("Supervisão solicitada, mas o aviso não foi enviado: "+sent.error.message)}
-  }
- }
- toast("✓ Limpeza enviada. Administração e Supervisão foram notificadas para rever o serviço.");
- await viewService(serviceId);
+ const locks=window.__romanoCleaningActionLocks||(window.__romanoCleaningActionLocks={});
+ const lockKey="supervision:"+serviceId;if(locks[lockKey])return;locks[lockKey]=true;
+ try{
+  if(role()!=="employee"){serviceActionError("Solo un funcionario de limpieza asignado al servicio puede solicitar la supervisión.");return}
+  clearServiceActionError();
+  const current=await sb.from("services").select("id,code,service_type,property_id,client_id,status,company_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
+  if(current.error)throw current.error;
+  if(current.data.status==="supervision_pending"){toast("✓ A solicitação já está na fila de Supervisão.");await viewService(serviceId);return}
+  if(!["in_progress","paused"].includes(current.data.status)){serviceActionError("Primeiro deve iniciar o serviço. Estado atual: "+(statusNames[current.data.status]||current.data.status)+".");return}
+  const media=await sb.from("service_media").select("id").eq("service_id",serviceId).in("media_type",["photo","image","video"]).limit(5);
+  if(media.error)throw media.error;
+  if((media.data||[]).length<5){serviceActionError("Adicione pelo menos 5 fotos ou vídeos antes de solicitar a supervisão.");return}
+  const sent=await sb.rpc("request_cleaning_supervision",{p_service_id:serviceId});if(sent.error)throw sent.error;
+  const verify=await sb.from("services").select("status").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
+  if(verify.error)throw verify.error;
+  if(verify.data.status!=="supervision_pending")throw new Error("O pedido ainda não foi confirmado pela base de dados. Atualize a ficha antes de repetir.");
+  toast("✓ Limpeza enviada. Administração e Supervisão foram notificadas.");await viewService(serviceId);
+ }catch(err){serviceActionError("Não foi possível enviar à Supervisão: "+(err.message||String(err)));}
+ finally{delete locks[lockKey]}
 }
 async function deleteServiceMedia(mediaId,path,serviceId){
  if(!["admin","supervisor"].includes(role())){toast("Solo Supervisor o Administrador puede eliminar fotos.");return}
@@ -4413,7 +4406,19 @@ async function requestCleaningExtension(id,minutes){const reason=prompt("Motivo 
 async function reviewCleaningExtension(requestId,approve,serviceId){const r=await sb.rpc("review_cleaning_timer_extension",{p_request_id:requestId,p_approve:approve});if(r.error){toast(r.error.message);return;}toast(approve?"Extensión aprobada.":"Extensión rechazada.");await viewService(serviceId);}
 
 async function addCleaningTimerTime(id){const raw=prompt("Quantos minutos deseja acrescentar? (5 a 240, em múltiplos de 5)","30");if(raw===null)return;const minutes=Number(raw);if(!Number.isInteger(minutes)||minutes<5||minutes>240||minutes%5!==0){toast("Introduza entre 5 e 240 minutos, em múltiplos de 5.");return;}const reason=prompt("Motivo do tempo adicional:","Limpeza profunda");if(reason===null)return;const r=await sb.rpc("add_cleaning_timer_extension",{p_service_id:id,p_minutes:minutes,p_reason:reason});if(r.error){toast(r.error.message);return;}toast("Foram acrescentados "+minutes+" minutos ao cronómetro da equipa.");await viewService(id);}
-async function finishCleaningTimer(id){const r=await sb.rpc("finish_cleaning_service_timer",{p_service_id:id});if(r.error){toast(r.error.message);return;}toast("Tiempo finalizado. Ya puede solicitar supervisión.");await viewService(id);}
+async function finishCleaningTimer(id){
+ const locks=window.__romanoCleaningActionLocks||(window.__romanoCleaningActionLocks={});
+ const lockKey="finish:"+id;if(locks[lockKey])return;locks[lockKey]=true;
+ try{
+  const current=await sb.from("cleaning_service_timers").select("status").eq("service_id",id).maybeSingle();if(current.error)throw current.error;
+  if(!current.data)throw new Error("Não foi encontrado o cronómetro deste serviço.");
+  if(current.data.status!=="finished"){const r=await sb.rpc("finish_cleaning_service_timer",{p_service_id:id});if(r.error)throw r.error;}
+  const verify=await sb.from("cleaning_service_timers").select("status,finished_at").eq("service_id",id).maybeSingle();if(verify.error)throw verify.error;
+  if(verify.data?.status!=="finished"||!verify.data?.finished_at)throw new Error("A base de dados ainda não confirmou a paragem do cronómetro.");
+  toast("✓ Cronómetro parado e tempo registado. Já pode solicitar supervisão.");await viewService(id);
+ }catch(err){toast("Não foi possível parar o cronómetro: "+(err.message||String(err)));}
+ finally{delete locks[lockKey]}
+}
 
 async function uploadServiceMedia(serviceId){
  const input=$("serviceMediaFile"),files=Array.from(input?.files||[]);
