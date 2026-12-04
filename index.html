@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="romano-23330d0c543153839b905cadba70d0dd59622ca3">
+<head><meta name="romano-build" content="romano-20261204-service-detail-performance-01">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -4009,10 +4009,10 @@ function renderServiceFinancialHistory(x){
  '<div class="muted" style="margin-top:8px">Os valores apresentados são os guardados no registo do serviço. Itens danificados ou ocorrências não alteram este total automaticamente.</div></div>';
 }
 async function renderServiceOccurrenceHistory(serviceId){
- const q=await sb.from("occurrences").select("id,category,priority,description,status,created_at,created_by").eq("company_id",currentProfile.company_id).eq("service_id",serviceId).order("created_at",{ascending:false}).limit(100);
+ const q=await sb.from("occurrences").select("id,category,priority,description,status,created_at,created_by").eq("company_id",currentProfile.company_id).eq("service_id",serviceId).order("created_at",{ascending:false}).limit(20);
  if(q.error)return '<div class="panel"><div class="msg">Não foi possível carregar as ocorrências: '+esc(q.error.message)+'</div></div>';
  const rows=q.data||[];
- const mq=rows.length?await sb.from("property_media").select("id,occurrence_id,media_type,file_name,storage_path,created_at").eq("company_id",currentProfile.company_id).in("occurrence_id",rows.map(x=>x.id)).order("created_at",{ascending:true}):{data:[]};
+ const mq=rows.length?await sb.from("property_media").select("id,occurrence_id,media_type,file_name,storage_path,created_at").eq("company_id",currentProfile.company_id).in("occurrence_id",rows.map(x=>x.id)).order("created_at",{ascending:true}).limit(40):{data:[]};
  const media=mq.data||[];
  const cards=await Promise.all(rows.map(async occ=>{
   const files=media.filter(m=>m.occurrence_id===occ.id);
@@ -4090,13 +4090,13 @@ async function viewService(id){
  if(!x){toast("Servicio no disponible para este funcionario.");return}window.__romanoServiceVersions=window.__romanoServiceVersions||{};window.__romanoServiceVersions[id]=x.updated_at;
  let checklist=[];try{checklist=await ensureCleaningChecklist(x)}catch(err){console.warn("Checklist:",err)}
  const [media,dispatch,clientQ,propQ,auditQ,eventsQ,archiveMedia]=await Promise.all([
-  sb.from("service_media").select("id,media_type,file_name,storage_path,created_at,review_opened_at,reviewed_by").eq("service_id",id).order("created_at",{ascending:false}),
+  sb.from("service_media").select("id,media_type,file_name,storage_path,created_at,review_opened_at,reviewed_by").eq("service_id",id).order("created_at",{ascending:false}).limit(60),
   sb.from("service_dispatch_attempts").select("id,employee_id,response,expires_at,distance_m,responded_at,reason").eq("service_id",id).order("created_at",{ascending:false}).limit(10),
   sb.from("clients").select("id,name,profile_id,phone").eq("id",x.client_id).maybeSingle(),
   sb.from("properties").select("id,name,code,address,postal_code,city,country,latitude,longitude,photo_url,key_location,key_deposit_address,key_deposit_code,exterior_door_code,entry_instructions,beds_single,beds_double").eq("id",x.property_id).maybeSingle(),
-  sb.from("audit_logs").select("id,actor_id,action,metadata,created_at").eq("object_type","service").eq("object_id",id).order("created_at",{ascending:false}).limit(30),
-  sb.from("service_events").select("id,event_type,metadata,created_at,actor_id").eq("service_id",id).order("created_at",{ascending:false}).limit(100),
-  sb.from("property_media").select("id,media_type,file_name,storage_path,title,created_at,archive_group_id,archive_group_name").eq("service_id",id).eq("company_id",currentProfile.company_id).order("created_at",{ascending:false})
+  sb.from("audit_logs").select("id,actor_id,action,metadata,created_at").eq("object_type","service").eq("object_id",id).order("created_at",{ascending:false}).limit(20),
+  sb.from("service_events").select("id,event_type,metadata,created_at,actor_id").eq("service_id",id).order("created_at",{ascending:false}).limit(40),
+  sb.from("property_media").select("id,media_type,file_name,storage_path,title,created_at,archive_group_id,archive_group_name").eq("service_id",id).eq("company_id",currentProfile.company_id).order("created_at",{ascending:false}).limit(20)
  ]);
  const client=clientQ.data,prop=propQ.data;
  const auditRows=auditQ?.data||[];
