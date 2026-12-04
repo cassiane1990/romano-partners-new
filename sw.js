@@ -1,4 +1,4 @@
-const CACHE="romano-pwa-romano-20261204-service-detail-performance-01";
+const CACHE="romano-pwa-657396c8654c";
 const CORE=["/","/index.html","/manifest.json","/icon.svg","/apple-touch-icon.png","/version.json"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("romano-pwa-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
