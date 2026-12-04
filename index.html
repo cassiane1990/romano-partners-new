@@ -1,7 +1,7 @@
 <!-- ROMANO chat RLS final fix 2026-09-23 -->
 <!doctype html>
 <html lang="es">
-<head><meta name="romano-build" content="romano-657396c8654c69e58c2f4c9095ad4a9494a9aba9">
+<head><meta name="romano-build" content="romano-20261204-global-performance-01">
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#c69a4a">
@@ -2155,7 +2155,7 @@ async function renderServiceJourneyBoard(){
   props=pr.data||[];clients=cr.data||[];employees=er.data||[];
  }
  const pm=Object.fromEntries(props.map(p=>[p.id,p])),cm=Object.fromEntries(clients.map(x=>[x.id,x])),em=Object.fromEntries(employees.map(x=>[x.profile_id||x.id,x]));
- const photos={};if(!demoMode)await Promise.all(props.filter(p=>p.photo_url).map(async p=>{const u=await sb.storage.from("property-media").createSignedUrl(p.photo_url,900);if(!u.error)photos[p.id]=u.data.signedUrl}));
+ const photos={};if(!demoMode){const photoProps=props.filter(p=>p.photo_url);if(photoProps.length){const signed=await sb.storage.from("property-media").createSignedUrls(photoProps.map(p=>p.photo_url),900);if(!signed.error){const urls=Object.fromEntries((signed.data||[]).map(u=>[u.path,u.signedUrl]));photoProps.forEach(p=>{if(urls[p.photo_url])photos[p.id]=urls[p.photo_url]})}}}
  const labels={requested:"Solicitado",scheduled:"Programado",on_the_way:"A camino",in_progress:"Iniciado",paused:"Pausado",supervision_pending:"Esperando supervisión",supervised:"Supervisado",completed:"Finalizado",approved:"Aprobado",rejected:"Rechazado",returned:"Devuelto",cancelled:"Cancelado"};
  const statusIcon={requested:"○",scheduled:"◷",on_the_way:"🚗",in_progress:"▶",paused:"Ⅱ",supervision_pending:"🔎",supervised:"✓",completed:"✓",approved:"✓",rejected:"×",returned:"↩",cancelled:"×"};
  const isMaint=s=>privateMaintenanceServiceType(s.service_type);
@@ -3506,7 +3506,7 @@ async function renderProperties(){
    sb.from("clients").select("id,name,client_code").order("name")
   ]);
   r.data=pq.data;r.error=pq.error;clients=cq.data||[];
-  if(!r.error&&r.data?.length)await Promise.all(r.data.filter(x=>x.photo_url).map(async x=>{const u=await sb.storage.from("property-media").createSignedUrl(x.photo_url,900);if(!u.error)x._photoUrl=u.data.signedUrl}));
+  if(!r.error&&r.data?.length){const photoRows=r.data.filter(x=>x.photo_url);if(photoRows.length){const signed=await sb.storage.from("property-media").createSignedUrls(photoRows.map(x=>x.photo_url),900);if(!signed.error){const urls=Object.fromEntries((signed.data||[]).map(u=>[u.path,u.signedUrl]));photoRows.forEach(x=>{x._photoUrl=urls[x.photo_url]||""})}}}
  }else clients=DEMO_CLIENTS;
  const clientName=id=>clients.find(c=>c.id===id)?.name||"Cliente no asignado";
  const row=x=>'<tr><td>'+photoBox(demoMode?demoPropertyPhotoData(x.id):x._photoUrl||"",x.name,true)+'</td><td>'+esc(x.code||"—")+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.property_type||"—")+'</td><td>'+esc([x.city,x.country].filter(Boolean).join(", ")||x.address||"—")+'</td><td>'+esc(x.status||"Activo")+'</td><td><div class="actions"><button class="btn" onclick="viewProperty(\''+x.id+'\')">Ver</button><button class="btn" onclick="editProperty(\''+x.id+'\')">Editar</button><button class="btn" onclick="deleteProperty(\''+x.id+'\')">Eliminar</button></div></td></tr>';
@@ -4120,7 +4120,7 @@ async function viewService(id){
 const timerPanelHtml=await renderCleaningTimerPanel(x,id);
 const occurrenceHistoryHtml=await renderServiceOccurrenceHistory(id); const occurrenceFormHtml=renderServiceOccurrenceForm(x);
 const approvalQ=await sb.from('service_client_approvals').select('approved_at,approved_by').eq('service_id',id).maybeSingle(); const clientApprovalHtml=renderClientCleaningApproval(x,media.data||[],approvalQ.data||null); const cleaningFlowHtml=renderCleaningFlow(x,checklist,media.data||[]); const maintenanceFlowHtml=renderMaintenanceEmployeeFlow(x,media.data||[]); const invoiceDocs=(media.data||[]).filter(m=>m.media_type==="invoice_document");
- const invoiceHtml=await Promise.all(invoiceDocs.map(async m=>{const u=await sb.storage.from("service-media").createSignedUrl(m.storage_path,600);return '<div class="line"><span>📄 <b>'+esc(m.file_name)+'</b><br><small>'+esc(new Date(m.created_at).toLocaleString("pt-PT"))+'</small></span><button class="btn" data-url="'+esc(u.data?.signedUrl||"")+'" onclick="openEvidenceFile(this.dataset.url)">Abrir</button></div>'}));
+ const invoiceSigned=invoiceDocs.length?await sb.storage.from("service-media").createSignedUrls(invoiceDocs.map(m=>m.storage_path),600):{data:[],error:null};const invoiceUrls=Object.fromEntries((invoiceSigned.data||[]).map(u=>[u.path,u.signedUrl]));const invoiceHtml=invoiceDocs.map(m=>'<div class="line"><span>📄 <b>'+esc(m.file_name)+'</b><br><small>'+esc(new Date(m.created_at).toLocaleString("pt-PT"))+'</small></span><button class="btn" data-url="'+esc(invoiceUrls[m.storage_path]||"") + '" onclick="openEvidenceFile(this.dataset.url)">Abrir</button></div>');
  const mediaTitle=isCleaningServiceType(x.service_type)?"Fotos / evidencias de limpieza":"Fotos / vídeos del mantenimiento"; const mediaHint=isCleaningServiceType(x.service_type)?"Supervisor y Administrador deben abrirlas una a una.":"Estas evidencias quedan visibles para el cliente cuando el mantenimiento termina.";
  openModal((isPendingAdmin||isPendingAdminDirect)?"Pedido recibido · "+esc(x.code):"Ficha del servicio",
   (isPendingAdmin?'<div class="notice"><strong>Pedido recibido</strong><br>Revise los datos antes de aceptar. La aceptación quedará registrada en su perfil.</div>':isPendingAdminDirect?'<div class="notice"><strong>Administración · control operativo</strong><br>Puede enviar este servicio directamente al funcionario adecuado. El funcionario seguirá teniendo que aceptar el llamado.</div>':"")+
@@ -8502,4 +8502,24 @@ async function viewInvoice(id){
  }catch(e){toast("Não foi possível abrir a fatura: "+(e.message||e))}
 }
 
-</script><script src="/install-helper.js" defer></script></body></html>
+</script><script src="/install-helper.js" defer>
+// ROMANO performance: defer off-screen photos and decode images without blocking UI.
+(function romanoEnableFastImageRendering(){
+ const prepare=img=>{
+  if(!(img instanceof HTMLImageElement))return;
+  if(!img.hasAttribute("loading"))img.loading=img.closest("#modal")?"eager":"lazy";
+  if(!img.hasAttribute("decoding"))img.decoding="async";
+  if(img.loading==="lazy"&&"fetchPriority" in img)img.fetchPriority="low";
+ };
+ document.querySelectorAll("img").forEach(prepare);
+ if("MutationObserver" in window){
+  const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+   if(node.nodeType!==1)return;
+   if(node.matches?.("img"))prepare(node);
+   node.querySelectorAll?.("img").forEach(prepare);
+  })));
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  window.__romanoImageObserver=observer;
+ }
+})();
+</script></body></html>
