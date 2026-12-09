@@ -1939,9 +1939,14 @@ async function renderServicesMaster(){
    assignments.forEach(a=>{(teamAssignmentsMap[a.service_id]||(teamAssignmentsMap[a.service_id]=[])).push({team_name:a.team_name||"Equipa",full_name:employeeNames[a.employee_profile_id]||"Funcionário"});});
  }
  const serviceProximity={};
- const serviceLocations=rows.map(x=>({service:x,property:propertiesMap[x.property_id]})).filter(x=>x.property&&Number.isFinite(Number(x.property.latitude))&&Number.isFinite(Number(x.property.longitude)));
- const distanceKm=(a,b)=>{const rad=v=>v*Math.PI/180;const dLat=rad(Number(b.latitude)-Number(a.latitude)),dLon=rad(Number(b.longitude)-Number(a.longitude));const h=Math.sin(dLat/2)**2+Math.cos(rad(Number(a.latitude)))*Math.cos(rad(Number(b.latitude)))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));};
- serviceLocations.forEach(item=>{let nearest=null;serviceLocations.forEach(other=>{if(other.service.id===item.service.id)return;const km=distanceKm(item.property,other.property);if(km<=2&&(!nearest||km<nearest.km))nearest={...other,km};});if(nearest)serviceProximity[item.service.id]=nearest;});
+ // Em ecrãs de telefone, não executar a comparação quadrática de todos os apartamentos.
+ // Mantém a indicação de proximidade no desktop/iPad e evita bloquear o Safari móvel.
+ const isPhoneViewport=window.matchMedia("(max-width: 767px)").matches;
+ if(!isPhoneViewport){
+  const serviceLocations=rows.map(x=>({service:x,property:propertiesMap[x.property_id]})).filter(x=>x.property&&Number.isFinite(Number(x.property.latitude))&&Number.isFinite(Number(x.property.longitude)));
+  const distanceKm=(a,b)=>{const rad=v=>v*Math.PI/180;const dLat=rad(Number(b.latitude)-Number(a.latitude)),dLon=rad(Number(b.longitude)-Number(a.longitude));const h=Math.sin(dLat/2)**2+Math.cos(rad(Number(a.latitude)))*Math.cos(rad(Number(b.latitude)))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));};
+  serviceLocations.forEach(item=>{let nearest=null;serviceLocations.forEach(other=>{if(other.service.id===item.service.id)return;const km=distanceKm(item.property,other.property);if(km<=2&&(!nearest||km<nearest.km))nearest={...other,km};});if(nearest)serviceProximity[item.service.id]=nearest;});
+ }
  const clientName=role()==="client"?(currentProfile?.full_name||"Cliente"):"";
  const cards=rows.length?rows.map(x=>{
    const p=propertiesMap[x.property_id]||null;
