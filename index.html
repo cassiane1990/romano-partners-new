@@ -4463,7 +4463,7 @@ async function uploadServiceMedia(serviceId){
  };
  try{
   // Sem limite de quantidade: fila em pequenos lotes para evitar falhas no telemóvel/rede.
-  await Promise.all(Array.from({length:Math.min(2,cards.length)},()=>worker()));
+  // Quatro envios simultâneos: acelera lotes grandes sem sobrecarregar a ligação móvel.\n  await Promise.all(Array.from({length:Math.min(4,cards.length)},()=>worker()));
  }finally{
   cards.forEach(x=>URL.revokeObjectURL(x.url));
   if(input){input.disabled=false;input.dataset.uploading="0";if(!failed)input.value=""}
