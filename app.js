@@ -6380,7 +6380,9 @@ async function newMaintenanceServicePremium(){
  const catalogPromise=!demoMode
   ?(()=>{const catalogSource=canSeeFinance()?"service_catalog":"service_catalog_operational";const catalogFields=canSeeFinance()?"id,code,name,description,unit,price,tax_included,active":"id,code,name,description,unit,active";return sb.from(catalogSource).select(catalogFields).eq("company_id",currentProfile.company_id).eq("category","maintenance").eq("active",true).order("name")})()
   :Promise.resolve({data:[],error:null});
- const [context,q]=await Promise.all([contextPromise,catalogPromise]);
+ let context,q;
+ try{[context,q]=await Promise.all([contextPromise,catalogPromise])}
+ catch(error){toast("No se pudo preparar la creación del mantenimiento: "+(error?.message||error));openNewServiceMenu();return}
  const {clientMode,employeeMode,internalCreation,ownClient,clients,props}=context;
  let catalog=[];
  if(!q.error)catalog=q.data||[];
