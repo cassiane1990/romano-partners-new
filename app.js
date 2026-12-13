@@ -2836,6 +2836,13 @@ async function finishCleaningTimer(id){
  finally{delete locks[lockKey]}
 }
 
+async function romanoRunLimited(items,limit,worker){
+ const results=new Array(items.length);let next=0;
+ const workers=Array.from({length:Math.min(Math.max(1,limit|0),items.length)},async()=>{
+  while(true){const index=next++;if(index>=items.length)return;results[index]=await worker(items[index],index)}
+ });
+ await Promise.all(workers);return results;
+}
 async function uploadServiceMedia(serviceId){
  const input=$("serviceMediaFile"),files=Array.from(input?.files||[]);
  if(!files.length)return;
@@ -2856,7 +2863,7 @@ async function uploadServiceMedia(serviceId){
  try{
   // Todas as fotografias selecionadas começam a ser processadas e enviadas no mesmo lote.
   // Os registos da base de dados são gravados juntos, numa única operação.
-  const results=await Promise.all(cards.map(async item=>{
+  const results=await romanoRunLimited(cards,3,async item=>{
    const file=item.file,state=item.card.querySelector("[data-upload-state]");
    let lastError=null;
    for(let attempt=1;attempt<=3;attempt++){
@@ -2883,7 +2890,7 @@ async function uploadServiceMedia(serviceId){
    failed++;
    if(state)state.textContent="Falhou · "+(lastError?.message||"erro no envio");
    return {ok:false,error:lastError};
-  }));
+  });
   if(uploaded.length){
    const ins=await sb.from("service_media").insert(uploaded.map(x=>x.record));
    if(ins.error){
