@@ -7889,6 +7889,7 @@ function romanoOpenServiceCreation(kind){
  });
 }
 
+// iOS Safari: bind service-choice taps after rendering instead of using inline HTML handlers.
 function openNewServiceMenu(){
  const r=role();
  if(!["admin","supervisor","client","maintenance_technician"].includes(r)){toast("Este perfil no puede crear servicios.");return}
