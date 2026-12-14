@@ -7890,6 +7890,7 @@ function romanoOpenServiceCreation(kind){
 }
 
 // iOS Safari: bind service-choice taps after rendering instead of using inline HTML handlers.
+// Service form reads now fail visibly after a bounded wait instead of leaving the modal stuck.
 function openNewServiceMenu(){
  const r=role();
  if(!["admin","supervisor","client","maintenance_technician"].includes(r)){toast("Este perfil no puede crear servicios.");return}
