@@ -3211,7 +3211,7 @@ async function refreshRomanoApp(){
  if(b){b.disabled=true;b.textContent="↻ A verificar…";}
  if(noticeButton){noticeButton.disabled=true;noticeButton.textContent="A VERIFICAR…";noticeButton.style.opacity=".7";}
  try{
-  const response=await fetch("/version?manual="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
+  const response=await fetch("/version.json?manual="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
   if(!response.ok)throw new Error("Não foi possível confirmar a versão publicada.");
   const data=await response.json(),published=String(data?.build||"").trim();
   if(!published)throw new Error("O servidor não informou a versão da aplicação.");
@@ -5929,7 +5929,7 @@ async function checkRomanoProductionUpdate(){
  if(__romanoUpdateCheckBusy||document.visibilityState==="hidden")return;
  __romanoUpdateCheckBusy=true;
  try{
-  const response=await fetch("/version?check="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
+  const response=await fetch("/version.json?check="+Date.now(),{method:"GET",cache:"no-store",credentials:"same-origin",headers:{"Cache-Control":"no-cache, no-store, max-age=0","Pragma":"no-cache"}});
   if(!response.ok)return;
   const data=await response.json();
   const revision=String(data?.build||"");
