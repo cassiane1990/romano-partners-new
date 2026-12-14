@@ -1,4 +1,4 @@
-const CACHE="romano-pwa-9249541e496c";
+const CACHE="romano-pwa-2d294e36117b";
 const CORE=["/","/index.html","/manifest.json","/icon.svg","/apple-touch-icon.png","/version.json"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
