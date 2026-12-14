@@ -7849,35 +7849,64 @@ async function loadServiceCreationContext(){
    props=Array.isArray(ctx.data?.properties)?ctx.data.properties:[];
  }else{
    const [c,p]=await Promise.all([
-    sb.from("clients").select("id,name").eq("company_id",currentProfile.company_id).order("name"),
-    sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("company_id",currentProfile.company_id).order("name")
+    romanoServiceWithTimeout(sb.from("clients").select("id,name").eq("company_id",currentProfile.company_id).order("name"),"Carregamento de clientes"),
+    romanoServiceWithTimeout(sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("company_id",currentProfile.company_id).order("name"),"Carregamento de apartamentos")
    ]);
    if(c.error)throw new Error("Não foi possível carregar a lista de clientes: "+c.error.message);
    if(p.error)throw new Error("Não foi possível carregar a lista de apartamentos: "+p.error.message);
    clients=c.data||[];props=p.data||[];
  }
- const employeeResult=internalCreation&&!demoMode?await sb.from("profiles").select("id,full_name,email,role").eq("company_id",currentProfile.company_id).in("role",["employee","maintenance_technician"]).eq("active",true).order("full_name"):null;
+ const employeeResult=internalCreation&&!demoMode?await romanoServiceWithTimeout(sb.from("profiles").select("id,full_name,email,role").eq("company_id",currentProfile.company_id).in("role",["employee","maintenance_technician"]).eq("active",true).order("full_name"),"Carregamento de funcionários"):null;
  if(employeeResult?.error&&currentRole!=="supervisor")throw new Error("Não foi possível carregar os funcionários: "+employeeResult.error.message);
  const employees=employeeResult?.data||[];
  window.__mpProps=props;window.__mpEmployees=employees;window.__mpClients=clients;window.__mpEmployeeMode=employeeMode;
  return {clientMode,employeeMode,internalCreation,ownClient,clients,props,employees};
 }
+let __romanoServiceOpenBusy=false;
+function romanoServiceWithTimeout(request,label,timeoutMs=15000){
+ let timer;
+ return Promise.race([
+  Promise.resolve(request),
+  new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" demorou demasiado. Verifique a ligação e tente novamente.")),timeoutMs)})
+ ]).finally(()=>clearTimeout(timer));
+}
 function romanoOpenServiceCreation(kind){
+ if(__romanoServiceOpenBusy)return;
+ __romanoServiceOpenBusy=true;
+ const finish=()=>{__romanoServiceOpenBusy=false};
  const isSupervisor=role()==='supervisor';
  const run=kind==='maintenance'?newMaintenanceServicePremium:newServicePremium;
- if(!isSupervisor){Promise.resolve().then(()=>run()).catch(e=>{console.error('ROMANO service creation:',e);toast('Erro ao abrir o serviço: '+(e?.message||e))});return}
+ if(!isSupervisor){
+  Promise.resolve().then(()=>run()).then(finish).catch(e=>{finish();console.error('ROMANO service creation:',e);toast('Erro ao abrir o serviço: '+(e?.message||e))});
+  return;
+ }
  openModal(kind==='maintenance'?'Nuevo servicio · mantenimiento':'Nuevo servicio · limpieza',"<div class='panel' style='padding:22px;text-align:center'><div style='font-size:26px;margin-bottom:10px'>"+(kind==='maintenance'?'🔧':'🧹')+"</div><strong>Preparando criação do serviço…</strong><div class='muted' style='margin-top:8px'>A carregar clientes, propriedades e dados necessários.</div><div style='height:4px;background:#eee3d2;border-radius:99px;overflow:hidden;margin-top:16px'><div style='height:100%;width:35%;background:#b88a43;border-radius:99px;animation:romanoServiceLoading 1.1s ease-in-out infinite alternate'></div></div></div>");
- Promise.resolve().then(()=>run()).catch(e=>{const message=String(e?.message||e||'Erro inesperado ao abrir o formulário.');console.error('ROMANO supervisor service creation failed:',e);openModal('Não foi possível abrir o serviço',"<div class='msg' role='alert'>"+esc(message)+"</div><div class='muted' style='margin-top:10px'>O formulário não foi aberto. O erro foi registado para correção.</div><button type='button' class='btn' style='margin-top:14px' onclick='closeModal()'>Fechar</button>")});
+ Promise.resolve().then(()=>run()).then(finish).catch(e=>{
+  finish();
+  const message=String(e?.message||e||'Erro inesperado ao abrir o formulário.');
+  console.error('ROMANO supervisor service creation failed:',e);
+  openModal('Não foi possível abrir o serviço',"<div class='msg' role='alert'>"+esc(message)+"</div><div class='muted' style='margin-top:10px'>O formulário não foi aberto. Pode tentar novamente.</div><button type='button' class='btn' style='margin-top:14px' onclick='closeModal()'>Fechar</button>");
+ });
 }
+
 function openNewServiceMenu(){
  const r=role();
  if(!["admin","supervisor","client","maintenance_technician"].includes(r)){toast("Este perfil no puede crear servicios.");return}
  const employeeOnly=r==="maintenance_technician";
  const buttons=employeeOnly
-  ? "<button type='button' class='btn gold' style='min-height:110px;font-size:15px' onclick='romanoOpenServiceCreation(\"maintenance\")'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Crear mantenimiento para cualquier cliente y apartamento</small></button>"
-  : "<div class='two' style='gap:14px'><button type='button' class='btn gold' style='min-height:100px;font-size:15px' onclick='romanoOpenServiceCreation(\"cleaning\")'>🧹<br><strong>Servicio limpieza</strong><small style='display:block;margin-top:6px'>Limpieza, ropa, lavandería y adicionales</small></button><button type='button' class='btn' style='min-height:100px;font-size:15px' onclick='romanoOpenServiceCreation(\"maintenance\")'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Mantenimiento, pintura, electricidad, fontanería y tarifas</small></button></div>";
- openModal("Nuevo servicio","<div class='panel' style='margin:0 0 12px'><div class='panel-head'><div><h3>"+(employeeOnly?"Crear mantenimiento":"Seleccione el tipo de servicio")+"</h3><div class='muted'>"+(employeeOnly?"El funcionario puede crear únicamente mantenimientos y elegir cualquier cliente y apartamento de la empresa.":"Cada flujo tiene sus propios datos, valores y designación de funcionario.")+"</div></div><span class='pill'>Nuevo servicio ▾</span></div></div>"+buttons);
+  ? "<button type='button' class='btn gold' data-romano-service-kind='maintenance' style='min-height:110px;font-size:15px'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Crear mantenimiento para cualquier cliente y apartamento</small></button>"
+  : "<div class='two' style='gap:14px'><button type='button' class='btn gold' data-romano-service-kind='cleaning' style='min-height:100px;font-size:15px'>🧹<br><strong>Servicio limpieza</strong><small style='display:block;margin-top:6px'>Limpieza, ropa, lavandería y adicionales</small></button><button type='button' class='btn' data-romano-service-kind='maintenance' style='min-height:100px;font-size:15px'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Mantenimiento, pintura, electricidad, fontanería y tarifas</small></button></div>";
+ openModal("Nuevo servicio","<div class='panel' style='margin:0 0 12px'><div class='panel-head'><div><h3>"+(employeeOnly?"Crear mantenimiento":"Seleccione el tipo de servicio")+"</h3><div class='muted'>"+(employeeOnly?"El funcionario puede crear únicamente mantenimientos y elegir cualquier cliente y apartamento de la empresa.":"Cada flujo tiene sus propios datos, valores y designação de funcionario.")+"</div></div><span class='pill'>Nuevo servicio ▾</span></div></div>"+buttons);
+ document.querySelectorAll("#modalBody [data-romano-service-kind]").forEach(button=>{
+  button.addEventListener("click",()=>{
+   const kind=button.getAttribute("data-romano-service-kind");
+   if(!kind)return;
+   button.disabled=true;
+   romanoOpenServiceCreation(kind);
+  },{once:true});
+ });
 }
+
 async function serviceEmployeeOptionsHtml(prefix,kind="cleaning"){
  const list=(window.__mpEmployees||[]).filter(x=>kind==="maintenance"?x.role==="maintenance_technician":x.role==="employee");
  return "<input id='"+prefix+"EmployeeSearch' class='field-search' placeholder='Buscar funcionario por nombre…' oninput=\"filterServiceEmployees('"+prefix+"')\">"+
@@ -7895,8 +7924,8 @@ async function newServicePremium(){
  let serviceTeams=[],teamRoster=[];
  if(internalCreation&&!demoMode){
   const [teamRes,rosterRes]=await Promise.all([
-   sb.from("company_teams").select("id,name").eq("company_id",currentProfile.company_id).order("name"),
-   sb.from("employee_profiles").select("id,full_name,profile_id,function_title,profiles!inner(role,active)").eq("company_id",currentProfile.company_id).eq("active",true).eq("profiles.role","employee").eq("profiles.active",true).not("profile_id","is",null).order("full_name")
+   romanoServiceWithTimeout(sb.from("company_teams").select("id,name").eq("company_id",currentProfile.company_id).order("name"),"Carregamento de equipas").catch(error=>({data:null,error})),
+   romanoServiceWithTimeout(sb.from("employee_profiles").select("id,full_name,profile_id,function_title,profiles!inner(role,active)").eq("company_id",currentProfile.company_id).eq("active",true).eq("profiles.role","employee").eq("profiles.active",true).not("profile_id","is",null).order("full_name"),"Carregamento de funcionários da equipa").catch(error=>({data:null,error}))
   ]);
   // A falha ao carregar equipas não pode bloquear a criação do serviço pelo Supervisor.
   // O formulário continua disponível e permite guardar sem atribuição para designar depois.
@@ -7906,7 +7935,7 @@ async function newServicePremium(){
  }
  const teamSelectOptions=serviceTeams.map(t=>"<option value='"+t.id+"'>"+esc(t.name)+"</option>").join("");
  const teamMemberOptions=teamRoster.map(e=>"<label class='team-person' style='display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line,#e5dac8);border-radius:10px;margin:6px 0'><input type='checkbox' class='mpTeamMember' value='"+e.id+"' style='width:auto'><span>"+esc(e.full_name||"Funcionaria")+"</span></label>").join("");
- if(!demoMode){const catalogResult=await sb.from("service_catalog").select("code,name,price,tax_included,active").eq("company_id",currentProfile.company_id).eq("category","cleaning").eq("active",true).order("name");if(catalogResult.error){toast("Não foi possível carregar a tabela oficial de preços de limpeza: "+catalogResult.error.message);return}const officialCleaning=(catalogResult.data||[]).filter(x=>x.code&&x.price!==null&&x.price!==undefined).map(x=>({code:String(x.code).trim(),name:x.name||x.code,price:Number(x.price)}));if(officialCleaning.length){SERVICE_CLEANING_CATALOG.airbnb.options=officialCleaning}}
+ if(!demoMode){const catalogResult=await romanoServiceWithTimeout(sb.from("service_catalog").select("code,name,price,tax_included,active").eq("company_id",currentProfile.company_id).eq("category","cleaning").eq("active",true).order("name"),"Carregamento da tabela de preços");if(catalogResult.error){toast("Não foi possível carregar a tabela oficial de preços de limpeza: "+catalogResult.error.message);return}const officialCleaning=(catalogResult.data||[]).filter(x=>x.code&&x.price!==null&&x.price!==undefined).map(x=>({code:String(x.code).trim(),name:x.name||x.code,price:Number(x.price)}));if(officialCleaning.length){SERVICE_CLEANING_CATALOG.airbnb.options=officialCleaning}}
  const clientOptions=clients.map(x=>"<option value='"+x.id+"'>"+esc(x.name)+"</option>").join("");
  openModal("Nuevo servicio · limpieza","<div class='wizard-grid'><div><div class='step'><b>1</b><strong>Cliente → apartamento</strong></div><div class='two'><div class='field'><label>Cliente</label>"+(clientMode?"<input id='mpClientName' value='"+esc(ownClient?.name||currentProfile?.full_name||"Cliente")+"' disabled><input id='mpClient' type='hidden' value='"+(ownClient?.id||"")+"'>":"<select id='mpClient' onchange='masterFilterProperties();masterUpdateCleaningMode();masterUpdateDiscountSummary()'>"+clientOptions+"</select>")+"</div><div class='field'><label>Apartamento / propiedad</label><select id='mpProperty' onchange='masterLoadPropertyBeds();masterLoadPropertyInstructions()'></select></div></div><div class='step'><b>2</b><strong>Servicio limpieza</strong></div><div class='two'><div class='field'><label>Tipo de limpieza</label><select id='mpCleaningType' onchange='masterUpdateCleaningMode()'><option value='airbnb'>Limpieza Airbnb</option><option value='hotel'>Limpieza hotel 5★</option><option value='office'>Limpieza de oficina</option><option value='postobra'>Limpieza post-obra</option><option value='clinic'>Limpieza de clínica</option></select></div><div class='field'><label>Tipología / tarifa</label><select id='mpCleaning' onchange='masterCleaningOptionChanged()'></select></div></div><div class='two' id='mpCleaningQtyPriceRow'><div class='field'><label id='mpCleaningQtyLabel'>Cantidad</label><select id='mpCleaningQty' onchange='masterRecalc()'>"+qtyOptions(1,50)+"</select></div><div class='field'><label>Valor original</label><input id='mpCleaningPrice' type='number' min='0' step='0.01' oninput='masterRecalc()'><small id='mpCleaningPriceNote' class='muted'>Valor original · SIN IVA</small></div></div><div class='two'><div class='field'><label>Fecha y hora</label><input id='mpDate' type='datetime-local'></div><div class='field'><label>Prioridad</label><select id='mpPriority'><option value='normal'>Normal</option><option value='high'>Alta</option><option value='urgent'>Urgente</option></select><button type='button' class='btn' style='margin-top:8px;border-color:#b00020;color:#b00020;font-weight:800' onclick='toggleCleaningUrgency24()'>🚨 Marcar limpieza como urgente</button></div></div>"+(internalCreation?"<div class='step'><b>3</b><strong>Designar funcionario o equipo</strong></div><div class='field'><label>Forma de atribución</label><select id='mpAssignmentMode' onchange='togglePremiumServiceAssignment()'><option value='individual'>Funcionario individual</option><option value='team'>Equipo</option><option value='none'"+(role()==="supervisor"?" selected":"")+">Sin asignar — designar después</option></select></div><div id='mpIndividualAssignment' class='field'><label>Buscar por nombre</label>"+await serviceEmployeeOptionsHtml("mp","cleaning")+"</div><div id='mpTeamAssignment' style='display:none'><div class='field'><label>Equipo</label><select id='mpTeamChoice'><option value=''>Seleccione ÁGUIA, ALFA, BRAVO o DELTA</option>"+teamSelectOptions+"</select></div><div class='field'><label>Funcionárias de limpeza que realizarão este serviço</label><div>"+(teamMemberOptions||"<div class='notice'>No hay funcionarios con ficha operativa vinculada.</div>")+"</div><small class='muted'>Marque somente quem vai realizar este serviço. A composição pode mudar no próximo.</small></div></div><div class='notice'>Cada funcionário designado receberá a notificação do serviço. A atribuição individual atual continua disponível.</div>":"")+"<div class='step'><b>4</b><strong>Alquiler de ropa</strong></div><div class='two' id='mpBedQuantityRow'><div class='field'><label>Cama individual · cantidad</label><select data-qty='LINEN_SINGLE' onchange='masterRecalc()'>"+qtyOptions(0,20)+"</select></div><div class='field'><label>Cama doble / King · cantidad</label><select data-qty='LINEN_KING' onchange='masterRecalc()'>"+qtyOptions(0,20)+"</select></div></div><div class='two'><div class='field'><label>Sofá-cama (opcional)</label><select id='mpSofaType' onchange='masterRecalc()'><option value='none'>Sin sofá-cama</option><option value='single'>Sofá-cama individual</option><option value='double'>Sofá-cama casal</option></select></div><div class='field'><label>Cantidad de sofá-cama</label><select data-qty='SOFA_BED' onchange='masterRecalc()'>"+qtyOptions(0,10)+"</select></div></div><div class='notice' id='mpBedQuantityNotice'>Las cantidades de ropa se cargan automáticamente desde la composición de camas guardada en la propiedad.</div><div class='step'><b>6</b><strong>Amenities</strong></div><div class='two'><div class='field'><label>Kit bienvenida · cantidad</label><select data-qty='KITCHEN' onchange='masterRecalc()'>"+qtyOptions(0,20)+"</select><small class='muted'>2,50 € · IVA incluido</small></div><div class='field'><label>Kit shampoo + jabón · cantidad</label><select data-qty='SHAMPOO' onchange='masterRecalc()'>"+qtyOptions(0,20)+"</select><small class='muted'>1,50 € · IVA incluido</small></div></div><div class='step'><b>7</b><strong>Adicionales</strong></div><div id='mpAdditionalList'></div><button type='button' class='btn' onclick='addServiceAdditionalRow()'>＋ Adicionar adicional</button><div class='step'><b>8</b><strong>Observaciones</strong></div><div class='field'><label>Observaciones del servicio</label><textarea id='mpNotes' placeholder='Instrucciones, detalles del apartamento, entrada, salida, limpieza especial...'></textarea></div></div><div><div class='panel'><div class='panel-head'><h3>Resumen del servicio</h3><span class='pill'>Limpieza</span></div><div class='field'><label>País fiscal</label><select id='mpVat' onchange='masterRecalc()'><option value='21'>España · IVA 21%</option><option value='23'>Portugal · IVA 23%</option></select></div><div id='mpLines'></div><div class='line-item'><span>Subtotal SIN IVA</span><b id='mpSub'>0,00 €</b></div><div class='line-item'><span>IVA</span><b id='mpTax'>0,00 €</b></div><div class='line-item'><span>TOTAL CON IVA</span><b id='mpTotal' class='big-total'>0,00 €</b></div><div id='mpDiscountSummary' class='panel' style='margin-top:12px;background:#fff7e8;border:1px solid #ead6b7'><div class='muted'>Descontos do cliente: a calcular…</div></div><div class='notice'>El servicio de limpieza ya no contiene campos de mantenimiento. Mantenimiento se crea desde su propio botón.</div><button type='button' class='primary' onclick='savePremiumService()'>Crear servicio de limpieza</button></div></div></div>");
  const mpDefault=new Date(Date.now()+3600000);$("mpDate").value=mpDefault.toISOString().slice(0,16);masterFilterProperties();masterUpdateCleaningMode();masterRecalc();
