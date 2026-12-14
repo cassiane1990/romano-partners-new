@@ -1903,17 +1903,17 @@ async function renderServicesMaster(){
    }else{
      let q=sb.from("services").select("id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,supervisor_approved_at,property_id,client_id").order("scheduled_at",{ascending:true}).limit(500);
      if(role()==="client"){
-       const own=await sb.from("clients").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle();
+       const own=await romanoRoleQuery(sb.from("clients").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle(),"Validação do cliente");
        if(own.error){r.data=[];r.error=own.error}
        else if(own.data?.id)q=q.eq("client_id",own.data.id);
        else{r.data=[];r.error=null}
      }
-     if(!r.error){const qr=await q;r.data=qr.data;r.error=qr.error}
+     if(!r.error){const qr=await romanoRoleQuery(q;r.data=qr.data;r.error=qr.error}
    }
  }
  let fin={};
  if(canSeeFinance()&&r.data?.length){
-   const q=await sb.from("service_financials").select("service_id,subtotal,tax_amount,total").in("service_id",r.data.map(x=>x.id));
+   const q=await romanoRoleQuery(sb.from("service_financials").select("service_id,subtotal,tax_amount,total").in("service_id",r.data.map(x=>x.id)),"Carregamento dos valores financeiros");
    (q.data||[]).forEach(x=>fin[x.service_id]=x);
  }
  if(r.error){
@@ -1926,13 +1926,13 @@ async function renderServicesMaster(){
    const propertyIds=[...new Set(rows.map(x=>x.property_id).filter(Boolean))];
    const clientIds=[...new Set(rows.map(x=>x.client_id).filter(Boolean))];
    if(propertyIds.length){
-     const pq=await sb.from("properties").select("id,name,code,address,city,client_id,latitude,longitude").in("id",propertyIds).eq("company_id",currentProfile.company_id);
+     const pq=await romanoRoleQuery(sb.from("properties").select("id,name,code,address,city,client_id,latitude,longitude").in("id",propertyIds).eq("company_id",currentProfile.company_id),"Carregamento dos apartamentos");
      if(pq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(pq.error.message)+'</div></div>';return}
      propertiesMap=Object.fromEntries((pq.data||[]).map(p=>[p.id,p]));
    }
    if(clientIds.length||Object.values(propertiesMap).some(p=>p.client_id)){
      const allClientIds=[...new Set(clientIds.concat(Object.values(propertiesMap).map(p=>p.client_id).filter(Boolean)))];
-     const cq=await sb.from("clients").select("id,name").in("id",allClientIds).eq("company_id",currentProfile.company_id);
+     const cq=await romanoRoleQuery(sb.from("clients").select("id,name").in("id",allClientIds).eq("company_id",currentProfile.company_id),"Carregamento dos clientes");
      if(cq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(cq.error.message)+'</div></div>';return}
      clientsMap=Object.fromEntries((cq.data||[]).map(c=>[c.id,c]));
    }
@@ -1940,13 +1940,13 @@ async function renderServicesMaster(){
  let teamAssignmentsMap={};
  if(rows.length&&!demoMode){
    const serviceIds=rows.map(x=>x.id);
-   const tq=await sb.from("service_team_assignments").select("service_id,employee_profile_id,team_name").in("service_id",serviceIds).eq("company_id",currentProfile.company_id);
+   const tq=await romanoRoleQuery(sb.from("service_team_assignments").select("service_id,employee_profile_id,team_name").in("service_id",serviceIds).eq("company_id",currentProfile.company_id),"Carregamento das equipas atribuídas");
    if(tq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(tq.error.message)+'</div></div>';return}
    const assignments=tq.data||[];
    const employeeProfileIds=[...new Set(assignments.map(a=>a.employee_profile_id).filter(Boolean))];
    let employeeNames={};
    if(employeeProfileIds.length){
-     const eq=await sb.from("employee_profiles").select("id,full_name").in("id",employeeProfileIds).eq("company_id",currentProfile.company_id);
+     const eq=await romanoRoleQuery(sb.from("employee_profiles").select("id,full_name").in("id",employeeProfileIds).eq("company_id",currentProfile.company_id),"Carregamento dos nomes da equipa");
      if(eq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(eq.error.message)+'</div></div>';return}
      employeeNames=Object.fromEntries((eq.data||[]).map(e=>[e.id,e.full_name||"Funcionário"]));
    }
@@ -1999,7 +1999,7 @@ async function renderServicesMaster(){
  }).join(""):'<div class="empty service-empty">No hay servicios registrados.</div>';
  let emergencyCards="";
  if(["admin","supervisor","employee","maintenance_technician"].includes(role())&&!demoMode){
-   let erq=sb.from("occurrences").select("id,service_id,property_id,service_type,category,priority,description,status,created_at,assigned_employee_id").eq("company_id",currentProfile.company_id).ilike("description","%EMERGENCIA 24H%");if(["employee","maintenance_technician"].includes(role()))erq=erq.eq("assigned_employee_id",currentUser.id);const er=await erq.order("created_at",{ascending:false}).limit(200);
+   let erq=sb.from("occurrences").select("id,service_id,property_id,service_type,category,priority,description,status,created_at,assigned_employee_id").eq("company_id",currentProfile.company_id).ilike("description","%EMERGENCIA 24H%");if(["employee","maintenance_technician"].includes(role()))erq=erq.eq("assigned_employee_id",currentUser.id);const er=await romanoRoleQuery(erq.order("created_at",{ascending:false}).limit(200);
    if(er.error){console.error("Não foi possível carregar Emergências 24H nos Serviços:",er.error.message)}
    else if(er.data?.length){
      const epids=[...new Set(er.data.map(x=>x.property_id).filter(Boolean))],esids=[...new Set(er.data.map(x=>x.service_id).filter(Boolean))];
