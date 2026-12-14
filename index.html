@@ -1901,7 +1901,7 @@ async function renderServicesMaster(){
    if(["employee","maintenance_technician"].includes(role())){
      try{r.data=await loadEmployeeOperationalServices()}catch(e){r.data=[];r.error=e}
    }else{
-     let q=sb.from("services").select("id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,supervisor_approved_at,property_id,client_id").order("scheduled_at",{ascending:true}).limit(500);
+     let q=sb.from("services").select("id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,supervisor_approved_at,property_id,client_id").eq("company_id",currentProfile.company_id).order("scheduled_at",{ascending:true}).limit(500);
      if(role()==="client"){
        const own=await romanoRoleQuery(sb.from("clients").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle(),"Validação do cliente");
        if(own.error){r.data=[];r.error=own.error}
@@ -1913,8 +1913,7 @@ async function renderServicesMaster(){
  }
  let fin={};
  if(canSeeFinance()&&r.data?.length){
-   const q=await romanoRoleQuery(sb.from("service_financials").select("service_id,subtotal,tax_amount,total").in("service_id",r.data.map(x=>x.id)),"Carregamento dos valores financeiros");
-   (q.data||[]).forEach(x=>fin[x.service_id]=x);
+   try{const q=await romanoRoleQuery(sb.from("service_financials").select("service_id,subtotal,tax_amount,total").in("service_id",r.data.map(x=>x.id)),"Carregamento dos valores financeiros",5000);(q.data||[]).forEach(x=>fin[x.service_id]=x)}catch(e){console.warn("ROMANO: valores financeiros indisponíveis; mantendo serviços:",e)}
  }
  if(r.error){
    $("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';
@@ -1925,32 +1924,25 @@ async function renderServicesMaster(){
  if(rows.length&&!demoMode){
    const propertyIds=[...new Set(rows.map(x=>x.property_id).filter(Boolean))];
    const clientIds=[...new Set(rows.map(x=>x.client_id).filter(Boolean))];
-   if(propertyIds.length){
-     const pq=await romanoRoleQuery(sb.from("properties").select("id,name,code,address,city,client_id,latitude,longitude").in("id",propertyIds).eq("company_id",currentProfile.company_id),"Carregamento dos apartamentos");
-     if(pq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(pq.error.message)+'</div></div>';return}
-     propertiesMap=Object.fromEntries((pq.data||[]).map(p=>[p.id,p]));
-   }
-   if(clientIds.length||Object.values(propertiesMap).some(p=>p.client_id)){
-     const allClientIds=[...new Set(clientIds.concat(Object.values(propertiesMap).map(p=>p.client_id).filter(Boolean)))];
-     const cq=await romanoRoleQuery(sb.from("clients").select("id,name").in("id",allClientIds).eq("company_id",currentProfile.company_id),"Carregamento dos clientes");
-     if(cq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(cq.error.message)+'</div></div>';return}
-     clientsMap=Object.fromEntries((cq.data||[]).map(c=>[c.id,c]));
-   }
+   const [pq,cq]=await Promise.all([
+     propertyIds.length?romanoRoleQuery(sb.from("properties").select("id,name,code,address,city,client_id,latitude,longitude").in("id",propertyIds).eq("company_id",currentProfile.company_id),"Carregamento dos apartamentos",6000).catch(e=>({data:[],error:e})):Promise.resolve({data:[],error:null}),
+     clientIds.length?romanoRoleQuery(sb.from("clients").select("id,name").in("id",clientIds).eq("company_id",currentProfile.company_id),"Carregamento dos clientes",6000).catch(e=>({data:[],error:e})):Promise.resolve({data:[],error:null})
+   ]);
+   propertiesMap=Object.fromEntries((pq.data||[]).map(p=>[p.id,p]));
+   clientsMap=Object.fromEntries((cq.data||[]).map(c=>[c.id,c]));
  }
  let teamAssignmentsMap={};
  if(rows.length&&!demoMode){
    const serviceIds=rows.map(x=>x.id);
-   const tq=await romanoRoleQuery(sb.from("service_team_assignments").select("service_id,employee_profile_id,team_name").in("service_id",serviceIds).eq("company_id",currentProfile.company_id),"Carregamento das equipas atribuídas");
-   if(tq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(tq.error.message)+'</div></div>';return}
-   const assignments=tq.data||[];
-   const employeeProfileIds=[...new Set(assignments.map(a=>a.employee_profile_id).filter(Boolean))];
-   let employeeNames={};
-   if(employeeProfileIds.length){
-     const eq=await romanoRoleQuery(sb.from("employee_profiles").select("id,full_name").in("id",employeeProfileIds).eq("company_id",currentProfile.company_id),"Carregamento dos nomes da equipa");
-     if(eq.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(eq.error.message)+'</div></div>';return}
-     employeeNames=Object.fromEntries((eq.data||[]).map(e=>[e.id,e.full_name||"Funcionário"]));
-   }
-   assignments.forEach(a=>{(teamAssignmentsMap[a.service_id]||(teamAssignmentsMap[a.service_id]=[])).push({team_name:a.team_name||"Equipa",full_name:employeeNames[a.employee_profile_id]||"Funcionário"});});
+   try{
+    const tq=await romanoRoleQuery(sb.from("service_team_assignments").select("service_id,employee_profile_id,team_name").in("service_id",serviceIds).eq("company_id",currentProfile.company_id),"Carregamento das equipas atribuídas",6000);
+    const assignments=tq.data||[],employeeProfileIds=[...new Set(assignments.map(a=>a.employee_profile_id).filter(Boolean))];
+    let employeeNames={};
+    if(employeeProfileIds.length){
+     try{const eq=await romanoRoleQuery(sb.from("employee_profiles").select("id,full_name").in("id",employeeProfileIds).eq("company_id",currentProfile.company_id),"Carregamento dos nomes da equipa",5000);employeeNames=Object.fromEntries((eq.data||[]).map(e=>[e.id,e.full_name||"Funcionário"]))}catch(e){console.warn("ROMANO: nomes da equipa indisponíveis; mantendo serviços:",e)}
+    }
+    assignments.forEach(a=>{(teamAssignmentsMap[a.service_id]||(teamAssignmentsMap[a.service_id]=[])).push({team_name:a.team_name||"Equipa",full_name:employeeNames[a.employee_profile_id]||"Funcionário"});});
+   }catch(e){console.warn("ROMANO: atribuições da equipa indisponíveis; mantendo serviços:",e)}
  }
  const serviceProximity={};
  // Em ecrãs de telefone, não executar a comparação quadrática de todos os apartamentos.
@@ -2606,11 +2598,12 @@ async function getPremiumDashboardData(){
    .gte("scheduled_at",dayStart).lt("scheduled_at",dayEnd).order("scheduled_at",{ascending:true}).limit(100);
  let pq=sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").order("created_at",{ascending:false}).limit(12);
  if(r==="employee"||r==="maintenance_technician")sq=sq.eq("assigned_employee_id",currentUser.id);
+ else if(["admin","supervisor"].includes(r)){sq=sq.eq("company_id",currentProfile.company_id);pq=pq.eq("company_id",currentProfile.company_id)}
  if(r==="maintenance_technician")pq=pq.in("id",[]);
  const [sr,pr,nr]=await Promise.all([
-  romanoRoleQuery(sq,"Carregamento dos serviços do painel"),
-  romanoRoleQuery(pq,"Carregamento das propriedades do painel"),
-  romanoRoleQuery(sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null).limit(100),"Carregamento das notificações").catch(e=>({data:[],error:e}))
+  romanoRoleQuery(sq,"Carregamento dos serviços do painel").catch(e=>({data:[],error:e})),
+  romanoRoleQuery(pq,"Carregamento das propriedades do painel").catch(e=>({data:[],error:e})),
+  romanoRoleQuery(sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null).limit(100),"Carregamento das notificações",5000).catch(e=>({data:[],error:e}))
  ]);
  let services=sr.data||[],properties=pr.data||[];
  if(r==="maintenance_technician"){services=services.filter(s=>privateMaintenanceServiceType(s.service_type));const pids=[...new Set(services.map(s=>s.property_id).filter(Boolean))];if(pids.length){const pp=await romanoRoleQuery(sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").in("id",pids).limit(100),"Carregamento das propriedades dos serviços");properties=pp.data||[]}}
@@ -4470,8 +4463,10 @@ async function uploadServiceMedia(serviceId){
  };
  try{
   // Até três ficheiros em paralelo: reduz o tempo total sem sobrecarregar a rede ou o telemóvel.
+  const isSmallScreen=window.matchMedia("(max-width: 767px)").matches;
+  const workerLimit=files.length>=40?(isSmallScreen?4:6):files.length>=12?4:3;
   const worker=async()=>{while(true){const index=nextIndex++;if(index>=rows.length)return;await uploadOne(rows[index])}};
-  await Promise.all(Array.from({length:Math.min(3,rows.length)},()=>worker()));
+  await Promise.all(Array.from({length:Math.min(workerLimit,rows.length)},()=>worker()));
   toast(succeeded+" de "+files.length+" ficheiro(s) guardado(s)"+(failed?" · "+failed+" falharam; tente novamente apenas os que faltam.":"."));
  }catch(err){console.error("ROMANO upload:",err);toast("O envio foi interrompido. Os ficheiros já guardados foram mantidos.");}
  finally{input.disabled=false;input.dataset.uploading="0";input.value="";window.__romanoSaving=false;}
