@@ -1908,7 +1908,7 @@ async function renderServicesMaster(){
        else if(own.data?.id)q=q.eq("client_id",own.data.id);
        else{r.data=[];r.error=null}
      }
-     if(!r.error){const qr=await romanoRoleQuery(q;r.data=qr.data;r.error=qr.error}
+     if(!r.error){const qr=await romanoRoleQuery(q,"Carregamento da lista de serviços");r.data=qr.data;r.error=qr.error}
    }
  }
  let fin={};
@@ -1999,7 +1999,7 @@ async function renderServicesMaster(){
  }).join(""):'<div class="empty service-empty">No hay servicios registrados.</div>';
  let emergencyCards="";
  if(["admin","supervisor","employee","maintenance_technician"].includes(role())&&!demoMode){
-   let erq=sb.from("occurrences").select("id,service_id,property_id,service_type,category,priority,description,status,created_at,assigned_employee_id").eq("company_id",currentProfile.company_id).ilike("description","%EMERGENCIA 24H%");if(["employee","maintenance_technician"].includes(role()))erq=erq.eq("assigned_employee_id",currentUser.id);const er=await romanoRoleQuery(erq.order("created_at",{ascending:false}).limit(200);
+   let erq=sb.from("occurrences").select("id,service_id,property_id,service_type,category,priority,description,status,created_at,assigned_employee_id").eq("company_id",currentProfile.company_id).ilike("description","%EMERGENCIA 24H%");if(["employee","maintenance_technician"].includes(role()))erq=erq.eq("assigned_employee_id",currentUser.id);const er=await romanoRoleQuery(erq.order("created_at",{ascending:false}).limit(200),"Carregamento das emergências");
    if(er.error){console.error("Não foi possível carregar Emergências 24H nos Serviços:",er.error.message)}
    else if(er.data?.length){
      const epids=[...new Set(er.data.map(x=>x.property_id).filter(Boolean))],esids=[...new Set(er.data.map(x=>x.service_id).filter(Boolean))];
