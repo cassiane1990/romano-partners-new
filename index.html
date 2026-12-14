@@ -1978,7 +1978,8 @@ async function renderServicesMaster(){
        '<div><small>Prioridad</small><strong>'+esc(servicePriorityLabel(x.priority))+'</strong></div>'+
      '</div>'+
      (canSeeFinance()?'<div class="service-card-finance"><div><small>Sin IVA</small><b>'+masterMoney(f?.subtotal||0)+'</b></div><div><small>IVA</small><b>'+masterMoney(f?.tax_amount||0)+'</b></div><div><small>Total</small><b>'+masterMoney(f?.total||0)+'</b></div></div>':'')+
-     (hasTeamAssignment?'<div class="service-assigned"><strong>Equipa '+esc(assignedTeamMembers[0].team_name)+'</strong> · '+assignedTeamMembers.map(m=>esc(m.full_name)).join(' · ')+'</div>':(x.assigned_employee_id?'<div class="service-assigned">Funcionario designado · pendiente de aceptación</div>':''))+
+     (hasTeamAssignment?'<div class="service-assigned"><strong>Equipa '+esc(assignedTeamMembers[0].team_name)+'</strong> · '+assignedTeamMembers.map(m=>esc(m.full_name)).join(' · ')+'</div>':(x.assigned_employee_id?'<div class="service-assigned">Funcionario designado</div>':''))+
+     ((hasTeamAssignment||x.assigned_employee_id)?'<div class="service-assigned">'+(x.accepted_at||["on_the_way","in_progress","paused","supervision_pending","completed","approved","supervised"].includes(x.status)?'✓ Aceitação registada · '+esc(statusNames[x.status]||x.status):'⏳ A aguardar aceitação')+'</div>':'')+
      '<div class="service-card-actions">'+actions+'</div>'+
    '</article>';
  }).join(""):'<div class="empty service-empty">No hay servicios registrados.</div>';
@@ -3934,7 +3935,7 @@ async function viewRelatedCleaning(id){
 }
 function renderServiceStatusActions(x){
  const r=role();
- const isAssignedEmployee=["employee","maintenance_technician"].includes(r)&&x.assigned_employee_id===currentUser.id;
+ const isAssignedEmployee=["employee","maintenance_technician"].includes(r)&&(x.assigned_employee_id===currentUser.id||x.__teamAssigned===true||window.__romanoCleaningTeamMember===true);
  if(!["admin","supervisor"].includes(r)&&!isAssignedEmployee)return "";
  if(["completed","approved","supervised","cancelled","rejected","returned","supervision_pending"].includes(x.status))
    return '<div class="notice" style="margin-top:12px"><b>Estado bloqueado.</b><br>Este servicio ya fue verificado/finalizado y no se puede retroceder.</div>';
@@ -4234,6 +4235,16 @@ async function saveMaintenanceObservation(id){
 async function setServiceStatusPremium(id,status){
  const sr=await sb.from("services").select("id,service_type,assigned_employee_id,status").eq("id",id).single();
  if(sr.error){toast(sr.error.message);return}
+ let isAssignedToCurrent=sr.data.assigned_employee_id===currentUser.id;
+ if(!isAssignedToCurrent&&["employee","maintenance_technician"].includes(role())){
+   const ep=await sb.from("employee_profiles").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle();
+   if(ep.error){toast("Não foi possível validar a atribuição: "+ep.error.message);return}
+   if(ep.data?.id){
+     const ta=await sb.from("service_team_assignments").select("service_id").eq("service_id",id).eq("employee_profile_id",ep.data.id).eq("company_id",currentProfile.company_id).maybeSingle();
+     if(ta.error){toast("Não foi possível validar a equipa atribuída: "+ta.error.message);return}
+     isAssignedToCurrent=!!ta.data;
+   }
+ }
  const currentStatus=sr.data.status;
  if(["completed","approved","supervised","cancelled","rejected","returned","supervision_pending"].includes(currentStatus)&&status!==currentStatus){
    toast("Este servicio ya está verificado/finalizado y no puede volver atrás.");return;
@@ -4258,7 +4269,7 @@ async function setServiceStatusPremium(id,status){
      return;
    }
  }
- if(["employee","maintenance_technician","admin","supervisor"].includes(role())&&(["admin","supervisor"].includes(role())||sr.data.assigned_employee_id===currentUser.id)&&["on_the_way","in_progress","paused"].includes(status)){
+ if(["employee","maintenance_technician","admin","supervisor"].includes(role())&&(["admin","supervisor"].includes(role())||isAssignedToCurrent)&&["on_the_way","in_progress","paused"].includes(status)){
    clearServiceActionError();
    let finalState=null;
    if(role()==="employee" && isCleaningServiceType(sr.data.service_type) && currentStatus==="on_the_way" && status==="in_progress"){
