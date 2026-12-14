@@ -3219,7 +3219,7 @@ async function refreshRomanoApp(){
   if(published===__romanoPageETag){window.__romanoUpdatePending=false;hideRomanoUpdateNotice();toast("✓ ROMANO PARTNERS já está atualizado.");return}
   window.__romanoUpdatePending=true;
   const registration=window.__romanoSW||await navigator.serviceWorker.getRegistration("/");
-  if(registration){await registration.update().catch(()=>{});if(registration.waiting){registration.waiting.postMessage({type:"SKIP_WAITING"});await new Promise(resolve=>navigator.serviceWorker.addEventListener("controllerchange",resolve,{once:true}))}}
+  if(registration){await registration.update().catch(()=>{});if(registration.waiting){registration.waiting.postMessage({type:"SKIP_WAITING"});await new Promise(resolve=>{navigator.serviceWorker.addEventListener("controllerchange",resolve,{once:true});setTimeout(resolve,3000)})}}
   toast("Atualização encontrada. A abrir a nova versão…");
   window.location.replace("/?romano_refresh="+Date.now());
  }catch(e){console.warn("ROMANO update failed:",e);toast("Não foi possível concluir a atualização: "+(e.message||e));if(noticeButton){noticeButton.disabled=false;noticeButton.textContent="ATUALIZAR AGORA";noticeButton.style.opacity="1"}}
