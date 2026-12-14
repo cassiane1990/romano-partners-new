@@ -5895,7 +5895,7 @@ async function registerRomanoServiceWorker(){
  }catch(e){console.warn("ROMANO Service Worker:",e);return null}
 }
 let __romanoSWUpdateTimer=null;
-let __romanoPageETag=null;
+let __romanoPageETag=String(document.querySelector('meta[name="romano-build"]')?.content||"").trim()||null;
 let __romanoUpdateCheckBusy=false;
 function romanoHasUnsafeWorkInProgress(){
  const modalOpen=[...document.querySelectorAll(".modal,.modal-backdrop,[role='dialog']")].some(el=>!el.classList.contains("hidden")&&el.getAttribute("aria-hidden")!=="true"&&el.getClientRects().length>0);
