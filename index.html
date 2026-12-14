@@ -1869,7 +1869,8 @@ async function loadEmployeeOperationalServices(){
  own=own.concat(teamRows.map(x=>({...x,__teamAssigned:true})));
  if(isMaintenanceTechnician()) return own.filter(x=>privateMaintenanceServiceType(x.service_type));
  const related=await sb.rpc("maintenance_employee_cleaning_context");
- if(related.error)throw related.error;
+ // Contexto complementar não pode bloquear a abertura dos serviços atribuídos ao funcionário.
+ if(related.error){console.warn("ROMANO: contexto adicional de serviços indisponível; mantendo serviços atribuídos:",related.error.message);return own;}
  const ownIds=new Set(own.map(x=>x.id));
  const relatedRows=(related.data||[]).filter(x=>!ownIds.has(x.id)).map(x=>({...x,__relatedCleaning:true}));
  return own.concat(relatedRows);
