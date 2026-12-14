@@ -7832,22 +7832,33 @@ function masterLoadPropertyInstructions(){return renderPropertyInstructions("mpP
 function maintenanceServiceShowPropertyInstructions(){return renderPropertyInstructions("msPropertyInstructions",$("msProperty")?.value)}
 async function loadServiceCreationContext(){
  const currentRole=role(),clientMode=currentRole==="client",employeeMode=currentRole==="employee",internalCreation=["admin","supervisor"].includes(currentRole);
- const ownClient=clientMode&&!demoMode?(await sb.from("clients").select("id,name").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle()).data:null;
+ const ownResult=clientMode&&!demoMode?await sb.from("clients").select("id,name").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle():null;
+ if(ownResult?.error)throw new Error("Não foi possível validar o cliente: "+ownResult.error.message);
+ const ownClient=ownResult?.data||null;
  let clients=[],props=[];
  if(demoMode){clients=DEMO_CLIENTS;props=DEMO_PROPERTIES;}
  else if(clientMode){
    clients=ownClient?[ownClient]:[];
-   props=(await sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("client_id",ownClient?.id||"00000000-0000-0000-0000-000000000000").order("name")).data||[];
+   const p=await sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("client_id",ownClient?.id||"00000000-0000-0000-0000-000000000000").order("name");
+   if(p.error)throw new Error("Não foi possível carregar os apartamentos: "+p.error.message);
+   props=p.data||[];
  }else if(employeeMode){
    const ctx=await sb.rpc("employee_service_creation_context");
-   if(ctx.error){toast("No se pudo cargar la lista de clientes y apartamentos: "+ctx.error.message);return {clientMode,employeeMode,internalCreation,ownClient,clients:[],props:[],employees:[]}}
+   if(ctx.error)throw new Error("Não foi possível carregar clientes e apartamentos: "+ctx.error.message);
    clients=Array.isArray(ctx.data?.clients)?ctx.data.clients:[];
    props=Array.isArray(ctx.data?.properties)?ctx.data.properties:[];
  }else{
-   clients=(await sb.from("clients").select("id,name").eq("company_id",currentProfile.company_id).order("name")).data||[];
-   props=(await sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("company_id",currentProfile.company_id).order("name")).data||[];
+   const [c,p]=await Promise.all([
+    sb.from("clients").select("id,name").eq("company_id",currentProfile.company_id).order("name"),
+    sb.from("properties").select("id,name,code,client_id,property_type,beds_single,beds_double,address,city").eq("company_id",currentProfile.company_id).order("name")
+   ]);
+   if(c.error)throw new Error("Não foi possível carregar a lista de clientes: "+c.error.message);
+   if(p.error)throw new Error("Não foi possível carregar a lista de apartamentos: "+p.error.message);
+   clients=c.data||[];props=p.data||[];
  }
- const employees=internalCreation&&!demoMode?((await sb.from("profiles").select("id,full_name,email,role").eq("company_id",currentProfile.company_id).in("role",["employee","maintenance_technician"]).eq("active",true).order("full_name")).data||[]):[];
+ const employeeResult=internalCreation&&!demoMode?await sb.from("profiles").select("id,full_name,email,role").eq("company_id",currentProfile.company_id).in("role",["employee","maintenance_technician"]).eq("active",true).order("full_name"):null;
+ if(employeeResult?.error&&currentRole!=="supervisor")throw new Error("Não foi possível carregar os funcionários: "+employeeResult.error.message);
+ const employees=employeeResult?.data||[];
  window.__mpProps=props;window.__mpEmployees=employees;window.__mpClients=clients;window.__mpEmployeeMode=employeeMode;
  return {clientMode,employeeMode,internalCreation,ownClient,clients,props,employees};
 }
@@ -7880,7 +7891,10 @@ async function newServicePremium(){
    sb.from("company_teams").select("id,name").eq("company_id",currentProfile.company_id).order("name"),
    sb.from("employee_profiles").select("id,full_name,profile_id,function_title,profiles!inner(role,active)").eq("company_id",currentProfile.company_id).eq("active",true).eq("profiles.role","employee").eq("profiles.active",true).not("profile_id","is",null).order("full_name")
   ]);
-  if(teamRes.error||rosterRes.error){toast("No se pudo cargar la asignación por equipo: "+(teamRes.error||rosterRes.error).message);return}
+  // A falha ao carregar equipas não pode bloquear a criação do serviço pelo Supervisor.
+  // O formulário continua disponível e permite guardar sem atribuição para designar depois.
+  if(teamRes.error)console.warn("ROMANO: equipas indisponíveis; criação continua sem equipas:",teamRes.error.message);
+  if(rosterRes.error)console.warn("ROMANO: composição das equipas indisponível; criação continua:",rosterRes.error.message);
   serviceTeams=teamRes.data||[];teamRoster=rosterRes.data||[];
  }
  const teamSelectOptions=serviceTeams.map(t=>"<option value='"+t.id+"'>"+esc(t.name)+"</option>").join("");
