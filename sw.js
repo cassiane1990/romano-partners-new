@@ -1,4 +1,4 @@
-const CACHE="romano-pwa-a959d75c7deb";
+const CACHE="romano-pwa-20261214-mobile-v1";
 const CORE=["/","/index.html","/manifest.json","/icon.svg","/apple-touch-icon.png","/version.json"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));
@@ -13,6 +13,7 @@ self.addEventListener("fetch",event=>{
  if(url.origin!==self.location.origin)return;
  const navigation=req.mode==="navigate"||req.destination==="document";
  const staticAsset=/\.(?:css|js|mjs|png|jpe?g|webp|svg|ico|woff2?|ttf|otf)$/i.test(url.pathname);
+ if(url.pathname==="/version.json")return;
  if(navigation){
   event.respondWith(fetch(req,{cache:"no-store"}).then(async response=>{
    if(response.ok){const cache=await caches.open(CACHE);await cache.put("/index.html",response.clone());}
@@ -22,13 +23,15 @@ self.addEventListener("fetch",event=>{
  }
  if(staticAsset&&!url.search){
   event.respondWith((async()=>{
-   const refresh=fetch(req).then(async response=>{
+   try{
+    const response=await fetch(req,{cache:"no-store"});
     if(response.ok){const cache=await caches.open(CACHE);await cache.put(req,response.clone());}
     return response;
-   });
-   event.waitUntil(refresh.catch(()=>{}));
-   const cached=await caches.match(req);
-   return cached||refresh;
+   }catch(_){
+    const cached=await caches.match(req);
+    if(cached)return cached;
+    throw new Error("Recurso indisponível sem ligação à internet.");
+   }
   })());
  }
 });
