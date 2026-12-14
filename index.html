@@ -7862,7 +7862,6 @@ async function loadServiceCreationContext(){
  window.__mpProps=props;window.__mpEmployees=employees;window.__mpClients=clients;window.__mpEmployeeMode=employeeMode;
  return {clientMode,employeeMode,internalCreation,ownClient,clients,props,employees};
 }
-let __romanoServiceOpenBusy=false;
 function romanoServiceWithTimeout(request,label,timeoutMs=15000){
  let timer;
  return Promise.race([
@@ -7870,45 +7869,16 @@ function romanoServiceWithTimeout(request,label,timeoutMs=15000){
   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" demorou demasiado. Verifique a ligação e tente novamente.")),timeoutMs)})
  ]).finally(()=>clearTimeout(timer));
 }
-function romanoOpenServiceCreation(kind){
- if(__romanoServiceOpenBusy)return;
- __romanoServiceOpenBusy=true;
- const finish=()=>{__romanoServiceOpenBusy=false};
- const isSupervisor=role()==='supervisor';
- const run=kind==='maintenance'?newMaintenanceServicePremium:newServicePremium;
- if(!isSupervisor){
-  Promise.resolve().then(()=>run()).then(finish).catch(e=>{finish();console.error('ROMANO service creation:',e);toast('Erro ao abrir o serviço: '+(e?.message||e))});
-  return;
- }
- openModal(kind==='maintenance'?'Nuevo servicio · mantenimiento':'Nuevo servicio · limpieza',"<div class='panel' style='padding:22px;text-align:center'><div style='font-size:26px;margin-bottom:10px'>"+(kind==='maintenance'?'🔧':'🧹')+"</div><strong>Preparando criação do serviço…</strong><div class='muted' style='margin-top:8px'>A carregar clientes, propriedades e dados necessários.</div><div style='height:4px;background:#eee3d2;border-radius:99px;overflow:hidden;margin-top:16px'><div style='height:100%;width:35%;background:#b88a43;border-radius:99px;animation:romanoServiceLoading 1.1s ease-in-out infinite alternate'></div></div></div>");
- Promise.resolve().then(()=>run()).then(finish).catch(e=>{
-  finish();
-  const message=String(e?.message||e||'Erro inesperado ao abrir o formulário.');
-  console.error('ROMANO supervisor service creation failed:',e);
-  openModal('Não foi possível abrir o serviço',"<div class='msg' role='alert'>"+esc(message)+"</div><div class='muted' style='margin-top:10px'>O formulário não foi aberto. Pode tentar novamente.</div><button type='button' class='btn' style='margin-top:14px' onclick='closeModal()'>Fechar</button>");
- });
-}
 
-// iOS Safari: bind service-choice taps after rendering instead of using inline HTML handlers.
-// Service form reads now fail visibly after a bounded wait instead of leaving the modal stuck.
 function openNewServiceMenu(){
  const r=role();
  if(!["admin","supervisor","client","maintenance_technician"].includes(r)){toast("Este perfil no puede crear servicios.");return}
  const employeeOnly=r==="maintenance_technician";
  const buttons=employeeOnly
-  ? "<button type='button' class='btn gold' data-romano-service-kind='maintenance' style='min-height:110px;font-size:15px'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Crear mantenimiento para cualquier cliente y apartamento</small></button>"
-  : "<div class='two' style='gap:14px'><button type='button' class='btn gold' data-romano-service-kind='cleaning' style='min-height:100px;font-size:15px'>🧹<br><strong>Servicio limpieza</strong><small style='display:block;margin-top:6px'>Limpieza, ropa, lavandería y adicionales</small></button><button type='button' class='btn' data-romano-service-kind='maintenance' style='min-height:100px;font-size:15px'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Mantenimiento, pintura, electricidad, fontanería y tarifas</small></button></div>";
+  ? "<button type='button' class='btn gold' style='min-height:110px;font-size:15px' onclick='newMaintenanceServicePremium().catch(e=>toast(\\"Erro ao abrir criação de manutenção: \\"+(e?.message||e)))'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Crear mantenimiento para cualquier cliente y apartamento</small></button>"
+  : "<div class='two' style='gap:14px'><button type='button' class='btn gold' style='min-height:100px;font-size:15px' onclick='newServicePremium().catch(e=>toast(\\"Erro ao abrir criação de limpeza: \\"+(e?.message||e)))'>🧹<br><strong>Servicio limpieza</strong><small style='display:block;margin-top:6px'>Limpieza, ropa, lavandería y adicionales</small></button><button type='button' class='btn' style='min-height:100px;font-size:15px' onclick='newMaintenanceServicePremium().catch(e=>toast(\\"Erro ao abrir criação de manutenção: \\"+(e?.message||e)))'>🔧<br><strong>Servicio mantenimiento</strong><small style='display:block;margin-top:6px'>Mantenimiento, pintura, electricidad, fontanería y tarifas</small></button></div>";
  openModal("Nuevo servicio","<div class='panel' style='margin:0 0 12px'><div class='panel-head'><div><h3>"+(employeeOnly?"Crear mantenimiento":"Seleccione el tipo de servicio")+"</h3><div class='muted'>"+(employeeOnly?"El funcionario puede crear únicamente mantenimientos y elegir cualquier cliente y apartamento de la empresa.":"Cada flujo tiene sus propios datos, valores y designación de funcionario.")+"</div></div><span class='pill'>Nuevo servicio ▾</span></div></div>"+buttons);
- document.querySelectorAll("#modalBody [data-romano-service-kind]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const kind=button.getAttribute("data-romano-service-kind");
-   if(!kind)return;
-   button.disabled=true;
-   romanoOpenServiceCreation(kind);
-  },{once:true});
- });
 }
-
 async function serviceEmployeeOptionsHtml(prefix,kind="cleaning"){
  const list=(window.__mpEmployees||[]).filter(x=>kind==="maintenance"?x.role==="maintenance_technician":x.role==="employee");
  return "<input id='"+prefix+"EmployeeSearch' class='field-search' placeholder='Buscar funcionario por nombre…' oninput=\"filterServiceEmployees('"+prefix+"')\">"+
