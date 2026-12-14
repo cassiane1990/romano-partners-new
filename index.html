@@ -1851,29 +1851,42 @@ function serviceTypeLabel(v){
 function romanoMadridDateLabel(date=new Date()){return new Intl.DateTimeFormat("es-ES",{timeZone:ROMANO_TIME_ZONE,dateStyle:"long"}).format(date)}
 function romanoMadridTimeLabel(date=new Date()){const d=romanoMadridValidDate(date);return d?new Intl.DateTimeFormat("es-ES",{timeZone:ROMANO_TIME_ZONE,hour:"2-digit",minute:"2-digit"}).format(d):"—"}
 function servicePriorityLabel(v){return ({low:"Baja",normal:"Normal",high:"Alta",urgent:"Urgente"})[v]||v||"—"}
+function romanoRoleQuery(request,label,timeoutMs=12000){
+ let timer;
+ return Promise.race([
+  Promise.resolve(request),
+  new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" demorou mais de 12 segundos. Tente novamente.")),timeoutMs)})
+ ]).finally(()=>clearTimeout(timer));
+}
 async function loadEmployeeOperationalServices(){
  if(!["employee","maintenance_technician"].includes(role()))return [];
  const cols="id,code,service_type,typology,status,priority,scheduled_at,created_at,accepted_at,assigned_employee_id,assigned_supervisor_id,property_id,client_id,pricing";
- const base=await sb.from("services").select(cols).eq("assigned_employee_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+ const base=await romanoRoleQuery(sb.from("services").select(cols).eq("assigned_employee_id",currentUser.id).order("created_at",{ascending:false}).limit(100),"Carregamento dos serviços da funcionária");
  if(base.error)throw base.error;
  let own=base.data||[];
- const ep=await sb.from("employee_profiles").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle();
- if(ep.error)throw ep.error;
+ // A consulta do perfil operativo é complementar: não deve impedir os serviços individuais.
+ let ep={data:null,error:null};
+ try{ep=await romanoRoleQuery(sb.from("employee_profiles").select("id").eq("profile_id",currentUser.id).eq("company_id",currentProfile.company_id).maybeSingle(),"Carregamento do perfil operativo")}catch(e){console.warn("ROMANO: perfil operativo indisponível; mantendo serviços individuais:",e)}
  let teamRows=[];
  if(ep.data?.id){
-  const ta=await sb.from("service_team_assignments").select("service_id").eq("employee_profile_id",ep.data.id).eq("company_id",currentProfile.company_id);
-  if(ta.error)throw ta.error;
-  const ids=[...new Set((ta.data||[]).map(x=>x.service_id))].filter(id=>!own.some(x=>x.id===id));
-  if(ids.length){const tq=await sb.from("services").select(cols).in("id",ids).order("created_at",{ascending:false});if(tq.error)throw tq.error;teamRows=tq.data||[];}
+  try{
+   const ta=await romanoRoleQuery(sb.from("service_team_assignments").select("service_id").eq("employee_profile_id",ep.data.id).eq("company_id",currentProfile.company_id).limit(150),"Carregamento das atribuições de equipa");
+   if(!ta.error){
+    const ids=[...new Set((ta.data||[]).map(x=>x.service_id))].filter(id=>!own.some(x=>x.id===id)).slice(0,100);
+    if(ids.length){const tq=await romanoRoleQuery(sb.from("services").select(cols).in("id",ids).order("created_at",{ascending:false}).limit(100),"Carregamento dos serviços da equipa");if(!tq.error)teamRows=tq.data||[]}
+   }
+  }catch(e){console.warn("ROMANO: serviços de equipa indisponíveis; mantendo serviços individuais:",e)}
  }
  own=own.concat(teamRows.map(x=>({...x,__teamAssigned:true})));
- if(isMaintenanceTechnician()) return own.filter(x=>privateMaintenanceServiceType(x.service_type));
- const related=await sb.rpc("maintenance_employee_cleaning_context");
- // Contexto complementar não pode bloquear a abertura dos serviços atribuídos ao funcionário.
- if(related.error){console.warn("ROMANO: contexto adicional de serviços indisponível; mantendo serviços atribuídos:",related.error.message);return own;}
- const ownIds=new Set(own.map(x=>x.id));
- const relatedRows=(related.data||[]).filter(x=>!ownIds.has(x.id)).map(x=>({...x,__relatedCleaning:true}));
- return own.concat(relatedRows);
+ if(isMaintenanceTechnician())return own.filter(x=>privateMaintenanceServiceType(x.service_type));
+ // Contexto complementar é opcional e tem limite de espera.
+ try{
+  const related=await romanoRoleQuery(sb.rpc("maintenance_employee_cleaning_context"),"Carregamento do contexto complementar");
+  if(related.error){console.warn("ROMANO: contexto adicional indisponível:",related.error.message);return own}
+  const ownIds=new Set(own.map(x=>x.id));
+  const relatedRows=(related.data||[]).filter(x=>!ownIds.has(x.id)).slice(0,100).map(x=>({...x,__relatedCleaning:true}));
+  return own.concat(relatedRows);
+ }catch(e){console.warn("ROMANO: contexto adicional indisponível:",e);return own}
 }
 function romanoIsServiceScheduledToday(service){
  const value=service&&service.scheduled_at;
@@ -2594,9 +2607,13 @@ async function getPremiumDashboardData(){
  let pq=sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").order("created_at",{ascending:false}).limit(12);
  if(r==="employee"||r==="maintenance_technician")sq=sq.eq("assigned_employee_id",currentUser.id);
  if(r==="maintenance_technician")pq=pq.in("id",[]);
- const [sr,pr,nr]=await Promise.all([sq,pq,sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null)]);
+ const [sr,pr,nr]=await Promise.all([
+  romanoRoleQuery(sq,"Carregamento dos serviços do painel"),
+  romanoRoleQuery(pq,"Carregamento das propriedades do painel"),
+  romanoRoleQuery(sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null).limit(100),"Carregamento das notificações").catch(e=>({data:[],error:e}))
+ ]);
  let services=sr.data||[],properties=pr.data||[];
- if(r==="maintenance_technician"){services=services.filter(s=>privateMaintenanceServiceType(s.service_type));const pids=[...new Set(services.map(s=>s.property_id).filter(Boolean))];if(pids.length){const pp=await sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").in("id",pids);properties=pp.data||[]}}
+ if(r==="maintenance_technician"){services=services.filter(s=>privateMaintenanceServiceType(s.service_type));const pids=[...new Set(services.map(s=>s.property_id).filter(Boolean))];if(pids.length){const pp=await romanoRoleQuery(sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").in("id",pids).limit(100),"Carregamento das propriedades dos serviços");properties=pp.data||[]}}
  return {name:currentProfile?.full_name||currentUser?.email||"Usurio",avatar:currentProfile?.avatar_display_url||"",role:r,services,properties,unread:(nr.data||[]).length};
 }
 function premiumDashboardPropertyPhoto(p){return p?.photo_url||""}
