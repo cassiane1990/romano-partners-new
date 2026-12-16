@@ -1642,7 +1642,7 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
 
 <div id="app" class="app hidden"><button id="mobileMenuToggle" class="mobile-menu-toggle" aria-label="Abrir menú">☰</button><div id="mobileMenuBackdrop" class="mobile-menu-backdrop" style="display:none"></div><aside class="side"><div class="side-brand"><div class="crown-r">R</div><strong>ROMANO</strong><span>PARTNERS</span><div id="roleBadge" class="role"></div></div>
 <nav class="nav" id="masterNav"></nav><div class="side-footer"><div class="sf-user"><div class="sf-avatar">R</div><div><div class="sf-name" id="sideUserName">Rita Romano</div><div class="sf-role" id="sideUserRole">Administrador</div></div></div><div class="sf-logout" onclick="doLogout()">↪ Cerrar sesión</div></div></aside>
-<main class="main"><header class="top"><div><h2 id="pageTitle">Dashboard 360</h2><div id="dateLine" class="muted"></div></div><div class="user"><select id="romanoLanguageSelect" aria-label="Idioma da aplicação" class="btn romano-language-select" style="display:none" tabindex="-1" aria-hidden="true" onchange="setRomanoLanguage(this.value)"><option value="es">Español (original)</option><option value="pt">Português</option></select><button id="installAppBtn" class="btn gold" style="display:none" onclick="installRomanoApp()">＋ Instalar app</button><button id="refreshAppBtn" class="btn" onclick="refreshRomanoApp()" title="Actualizar app">↻ Actualizar</button><div id="userEmail"></div><div id="avatar" class="avatar">R</div></div></header><section id="content" class="content"></section></main></div>
+<main class="main"><header class="top"><div><h2 id="pageTitle">Dashboard 360</h2><div id="dateLine" class="muted"></div></div><div class="user"><select id="romanoLanguageSelect" aria-label="Idioma da aplicação" class="btn romano-language-select" style="display:none" tabindex="-1" aria-hidden="true" onchange="setRomanoLanguage(this.value)"><option value="es">Español (original)</option><option value="pt">Português</option><option value="en">English</option></select><button id="installAppBtn" class="btn gold" style="display:none" onclick="installRomanoApp()">＋ Instalar app</button><button id="refreshAppBtn" class="btn" onclick="refreshRomanoApp()" title="Actualizar app">↻ Actualizar</button><div id="userEmail"></div><div id="avatar" class="avatar">R</div></div></header><section id="content" class="content"></section></main></div>
 <div id="modal" class="modal hidden"><div class="card modal-card"><div class="panel-head"><h3 id="modalTitle"></h3><button class="btn" onclick="closeModal()">Cerrar</button></div><div id="modalBody"></div></div></div>
 <div id="toast" class="toast hidden"></div>
 
@@ -1907,8 +1907,8 @@ function serviceTypeLabel(v){
  const m={limpieza_alojamiento:"Limpieza alojamiento",limpieza_hotel_5_estrellas:"Limpieza hotel 5★",oficina:"Limpieza oficina",clinica:"Limpieza clínica",mantenimiento:"Mantenimiento",pintura:"Pintura",fontaneria:"Fontanería",electricidad:"Electricidad",lavanderia:"Lavandería",airbnb:"Limpieza Airbnb",hotel:"Limpieza hotel 5★"};
  return m[v]||String(v||"Servicio").replaceAll("_"," ");
 }
-function romanoMadridDateLabel(date=new Date()){return new Intl.DateTimeFormat("es-ES",{timeZone:ROMANO_TIME_ZONE,dateStyle:"long"}).format(date)}
-function romanoMadridTimeLabel(date=new Date()){const d=romanoMadridValidDate(date);return d?new Intl.DateTimeFormat("es-ES",{timeZone:ROMANO_TIME_ZONE,hour:"2-digit",minute:"2-digit"}).format(d):"—"}
+function romanoMadridDateLabel(date=new Date()){const locale=({es:"es-ES",pt:"pt-PT",en:"en-GB"})[romanoLang()]||"es-ES";return new Intl.DateTimeFormat(locale,{timeZone:ROMANO_TIME_ZONE,dateStyle:"long"}).format(date)}
+function romanoMadridTimeLabel(date=new Date()){const d=romanoMadridValidDate(date),locale=({es:"es-ES",pt:"pt-PT",en:"en-GB"})[romanoLang()]||"es-ES";return d?new Intl.DateTimeFormat(locale,{timeZone:ROMANO_TIME_ZONE,hour:"2-digit",minute:"2-digit"}).format(d):"—"}
 function servicePriorityLabel(v){return ({low:"Baja",normal:"Normal",high:"Alta",urgent:"Urgente"})[v]||v||"—"}
 function romanoRoleQuery(request,label,timeoutMs=12000){
  let timer;
@@ -2685,7 +2685,7 @@ function romanoDailyVerse(){
   ["No nos cansemos de hacer el bien.","Gálatas 6:9"]
  ];
  const now=new Date(),start=new Date(now.getFullYear(),0,0),day=Math.floor((now-start)/86400000),v=verses[day%verses.length];
- return {text:v[0],reference:v[1]};
+ const ptVerses=[["Tudo posso naquele que me fortalece.","Filipenses 4:13"],["Entrega o teu caminho ao Senhor; confia nele, e Ele agirá.","Salmos 37:5"],["O Senhor é o meu pastor; nada me faltará.","Salmos 23:1"],["Tudo o que fizerem, façam de todo o coração, como para o Senhor.","Colossenses 3:23"],["Sê forte e corajoso; o Senhor teu Deus estará contigo.","Josué 1:9"],["A bondade e o amor me acompanharão todos os dias da minha vida.","Salmos 23:6"],["O Senhor te abençoe e te guarde.","Números 6:24"],["Com Deus faremos proezas.","Salmos 60:12"],["O amor é paciente, o amor é bondoso.","1 Coríntios 13:4"],["Confia no Senhor de todo o teu coração.","Provérbios 3:5"],["O Senhor é a minha luz e a minha salvação.","Salmos 27:1"],["Não nos cansemos de fazer o bem.","Gálatas 6:9"]]; const enVerses=[["I can do all things through Christ who strengthens me.","Philippians 4:13"],["Commit your way to the Lord; trust in him and he will act.","Psalm 37:5"],["The Lord is my shepherd; I shall not want.","Psalm 23:1"],["Whatever you do, work at it with all your heart, as working for the Lord.","Colossians 3:23"],["Be strong and courageous. The Lord your God is with you.","Joshua 1:9"],["Surely goodness and love will follow me all the days of my life.","Psalm 23:6"],["The Lord bless you and keep you.","Numbers 6:24"],["With God we will gain the victory.","Psalm 60:12"],["Love is patient, love is kind.","1 Corinthians 13:4"],["Trust in the Lord with all your heart.","Proverbs 3:5"],["The Lord is my light and my salvation.","Psalm 27:1"],["Let us not grow weary of doing good.","Galatians 6:9"]]; const translated=romanoLang()==="pt"?ptVerses[day%ptVerses.length]:romanoLang()==="en"?enVerses[day%enVerses.length]:v; return {text:translated[0],reference:translated[1]};
 }
 async function renderPremiumDashboard(){
  const d=await getPremiumDashboardData(), roleLabel=roleNames[d.role]||d.role, first=d.services[0];
@@ -2706,7 +2706,7 @@ async function renderPremiumDashboard(){
     ["＋","Nuevo servicio ▾","newservice"],["▦","Calendario","calendar"],["⚡","Adelantar check-in","change_requests"],["⌂","Mis propiedades","properties"],["▤","Documentos","documents"],["▣","Archivo e incidencias","evidence_archive"],["◌","Chat","chat"]
   ];
  let h='<div class="rpc-home">'+
- '<div class="rpc-home-top"><div class="rpc-home-welcome"><h1>'+esc(greeting())+', '+esc((d.name||"Usurio").split("@")[0])+' 😊</h1><p>Excelencia en cada detalle · ROMANO PROPERTY CARE</p></div><div class="rpc-home-meta"><div class="rpc-home-location">📍 '+esc(locationText)+'</div><div class="rpc-home-date">📅 '+esc(romanoMadridDateLabel())+'<strong>'+esc(romanoMadridTimeLabel())+'</strong></div><div class="rpc-home-language"><label for="romanoHomeLanguageSelect">Idioma</label><select id="romanoHomeLanguageSelect" aria-label="Idioma de la aplicación" onchange="setRomanoLanguage(this.value)"><option value="es">Español (original)</option><option value="pt">Português</option></select></div><div class="rpc-notice-count">🔔 '+d.unread+'</div></div></div>'+
+ '<div class="rpc-home-top"><div class="rpc-home-welcome"><h1>'+esc(greeting())+', '+esc((d.name||"Usurio").split("@")[0])+' 😊</h1><p>Excelencia en cada detalle · ROMANO PROPERTY CARE</p></div><div class="rpc-home-meta"><div class="rpc-home-location">📍 '+esc(locationText)+'</div><div class="rpc-home-date">📅 '+esc(romanoMadridDateLabel())+'<strong>'+esc(romanoMadridTimeLabel())+'</strong></div><div class="rpc-home-language"><label for="romanoHomeLanguageSelect">Idioma</label><select id="romanoHomeLanguageSelect" aria-label="Idioma de la aplicación" onchange="setRomanoLanguage(this.value)"><option value="es">Español (original)</option><option value="pt">Português</option><option value="en">English</option></select></div><div class="rpc-notice-count">🔔 '+d.unread+'</div></div></div>'+
  '<div class="rpc-home-hero"><img class="rpc-home-hero-photo" src="'+esc(heroPhoto)+'" alt="Habitación de hotel de cinco estrellas"><div class="rpc-home-hero-copy"><div class="rpc-home-brand">ROMANO<small>PROPERTY CARE · PARTNERS</small></div><div class="rpc-home-eyebrow">GESTIÓN PREMIUM · '+esc(roleLabel.toUpperCase())+'</div><h2>PROPIEDADES IMPECABLES<br>CLIENTE SATISFECHO</h2><p>Todo bajo control para que cada propiedad y cada servicio estén impecables.</p></div><div class="rpc-home-current"><small>Servicio actual</small><strong>'+esc(firstLabel)+'</strong><span>'+esc(first?.code||"—")+' · '+esc(statusNames[first?.status]||first?.status||"Programado")+'</span></div></div>'+
  '<div class="rpc-home-verse"><div class="rpc-home-verse-art" aria-hidden="true">▤</div><div class="rpc-home-verse-copy"><div class="rpc-home-verse-label">Versículo del día</div><div class="rpc-home-verse-text">“'+esc(romanoDailyVerse().text)+'”<span class="rpc-home-verse-ref">'+esc(romanoDailyVerse().reference)+'</span></div></div></div>'+'<div class="rpc-home-actions">'+actions.map(a=>'<button class="rpc-home-action" onclick="openPage(\''+a[2]+'\')"><div class="ico">'+a[0]+'</div><b>'+a[1]+'</b></button>').join("")+'<button class="rpc-home-action" onclick="openPage(\'notifications\')"><div class="ico">🔔</div><b>Alertas <span class="rpc-notice-count">'+d.unread+'</span></b></button></div>'+
  '<div class="rpc-home-grid"><div class="rpc-home-card"><div class="rpc-home-card-head"><h3>▣ Servicios en tiempo real</h3><span onclick="openPage(\'services\')">Ver todos →</span></div>'+serviceRows+'</div>'+(showMyProperties?'<div class="rpc-home-card"><div class="rpc-home-card-head"><h3>⌂ Mis propiedades</h3><span onclick="openPage(\'properties\')">Ver todas →</span></div>'+propRows+'</div>':'')+'<div><div class="rpc-home-card"><div class="rpc-home-card-head"><h3>◉ Mi perfil</h3><span onclick="openPage(\'profile\')">Ver perfil →</span></div><div class="rpc-profile-card"><div class="rpc-profile-photo">'+(d.avatar?'<img src="'+esc(d.avatar)+'" alt="Foto de perfil">':esc((d.name||"R").charAt(0)))+'</div><div><b>'+esc(d.name)+'</b><small>'+esc(roleLabel)+'</small><small>'+esc(currentUser?.email||"")+'</small></div></div><div style="padding:0 14px 14px"><div class="rpc-home-kpi"><small>Notificaciones pendientes</small><strong>'+d.unread+'</strong></div></div></div><div class="rpc-home-card" style="margin-top:13px"><div class="rpc-home-card-head"><h3>◷ Resumen</h3></div><div style="padding:12px 14px"><div class="rpc-home-kpi"><small>Servicios</small><strong>'+d.services.length+'</strong></div>'+(showMyProperties?'<div class="rpc-home-kpi" style="margin-top:8px"><small>Propiedades</small><strong>'+d.properties.length+'</strong></div>':'')+'</div></div></div></div>'+
@@ -6296,8 +6296,228 @@ es:{
 },
 pt:{
  "Solicitudes de materiales":"Solicitações de materiais","Solicitar material":"Pedir material","Marcar como finalizado":"Marcar como concluído","No hay solicitudes.":"Não há solicitações.","Finalizado":"Finalizado","Solicitado":"Solicitado","Programado":"Programado","En camino":"A caminho","Iniciado":"Iniciado","Prioridad urgente":"Prioridade urgente","Nuevo servicio":"Novo serviço","Servicios":"Serviços","Panel 360":"Painel 360","Dashboard 360":"Painel 360","Centro operativo":"Centro operacional","Calendario / Agenda":"Calendário / Agenda","Solicitudes de cambio de horario":"Solicitações de alteração de horário","Catálogo de mantenimiento":"Catálogo de manutenção","Catálogo de limpieza":"Catálogo de limpeza","Clientes":"Clientes","Propiedades / Apartamentos":"Propriedades / Apartamentos","Unidades / Áreas":"Unidades / Áreas","Representantes":"Representantes","Empleados":"Funcionários","Equipos / Plan mensual":"Equipas / Plano mensal","Mi jornada":"A minha jornada","Geolocalización / Radar":"Geolocalização / Radar","Solicitudes de materiales":"Solicitações de materiais","Stock de productos y materiales":"Stock de produtos e materiais","Servicios recurrentes":"Serviços recorrentes","Presupuestos":"Orçamentos","Finanzas":"Finanças","Recibos / comprobantes":"Recibos / comprovativos","Facturas":"Faturas","Documentos / contratos":"Documentos / contratos","Historial de servicios":"Histórico de serviços","Archivo de fotos, vídeos e incidencias":"Arquivo de fotos, vídeos e ocorrências","Inspección de apartamentos":"Inspeção de apartamentos","Notificaciones":"Notificações","Búsqueda global":"Pesquisa global","Informes":"Relatórios","Sincronización sin conexión":"Sincronização offline","Copia de seguridad / Recuperación":"Cópia de segurança / Recuperação","Auditoría":"Auditoria","Privacidad / RGPD":"Privacidade / RGPD","Seguridad / MFA":"Segurança / MFA","Mi perfil":"O meu perfil","Cerrar sesión":"Terminar sessão","Cerrar":"Fechar","Actualizar":"Atualizar","Instalar aplicación":"Instalar aplicação","Ver detalle":"Ver detalhe","Eliminar":"Eliminar","Asignar empleado":"Atribuir funcionário","Prioridad":"Prioridade","Urgente":"Urgente","Normal":"Normal","Cliente":"Cliente","Apartamento":"Apartamento","Dirección":"Morada","Tipología":"Tipologia","Fecha":"Data","Sin programar":"Sem agendamento","Base imponible":"Valor sem IVA","IVA":"IVA","Total":"Total","Pendiente":"Pendente","Aceptado":"Aceite","Rechazado":"Recusado","Nuevo presupuesto":"Novo orçamento","Pendiente de aprobación":"A aguardar aprovação","Aceptados":"Aceites","Rechazados":"Recusados","Facturas generadas":"Faturas geradas","Historial de presupuestos":"Histórico de orçamentos","Configuración del correo responsable":"Configuração do e-mail responsável","Enviar presupuesto al cliente":"Enviar orçamento ao cliente","Enviar esta factura al cliente":"Enviar esta fatura ao cliente","Guardar":"Guardar","Cancelar":"Cancelar","Editar":"Editar","Buscar":"Pesquisar","Nombre":"Nome","Correo electrónico":"E-mail","Teléfono":"Telefone","Guardar cambios":"Guardar alterações","Sin resultados":"Sem resultados","No hay servicios registrados.":"Não há serviços registados.","Emergencias 24 h":"Emergências 24H","Abrir incidencia":"Abrir ocorrência","Pendiente de aceptación":"A aguardar aceitação","Español":"Espanhol","Portugués":"Português (original)","Limpieza Airbnb":"Limpeza Airbnb","Limpieza alojamiento":"Limpeza de alojamento","Mantenimiento":"Manutenção","Pintura":"Pintura","Fontanería":"Canalização","Electricidad":"Eletricidade","Limpieza clínica":"Limpeza de clínica","Limpieza oficina":"Limpeza de escritório","Sin IVA":"Sem IVA","Base imponible":"Valor base","Dirección":"Morada","Solicitado":"Solicitado","En curso":"Em curso","A camino":"A caminho","Finalizado":"Finalizado"
-}};
-function romanoLang(){return localStorage.getItem("romano_language")==="pt"?"pt":"es"}
+},
+en:{
+ "Solicitudes de materiales": "Material requests",
+ "Solicitar material": "Request material",
+ "Marcar como finalizado": "Mark as completed",
+ "Eliminar": "Delete",
+ "No hay solicitudes.": "No requests.",
+ "Finalizado": "Completed",
+ "Solicitado": "Requested",
+ "Programado": "Scheduled",
+ "En camino": "On the way",
+ "Iniciado": "Started",
+ "Prioridad urgente": "Urgent priority",
+ "Nuevo servicio": "New service",
+ "Servicios": "Services",
+ "Panel 360": "360 Dashboard",
+ "Dashboard 360": "360 Dashboard",
+ "Centro operativo": "Operations center",
+ "Calendario / Agenda": "Calendar / Schedule",
+ "Solicitudes de cambio de horario": "Schedule change requests",
+ "Catálogo de mantenimiento": "Maintenance catalog",
+ "Catálogo de limpieza": "Cleaning catalog",
+ "Clientes": "Clients",
+ "Propiedades / Apartamentos": "Properties / Apartments",
+ "Unidades / Áreas": "Units / Areas",
+ "Representantes": "Representatives",
+ "Empleados": "Employees",
+ "Equipos / Plan mensual": "Teams / Monthly plan",
+ "Mi jornada": "My workday",
+ "Geolocalización / Radar": "Geolocation / Radar",
+ "Stock de productos y materiales": "Product and material stock",
+ "Servicios recurrentes": "Recurring services",
+ "Presupuestos": "Quotes",
+ "Finanzas": "Finance",
+ "Recibos / comprobantes": "Receipts / Proof of payment",
+ "Facturas": "Invoices",
+ "Documentos / contratos": "Documents / Contracts",
+ "Historial de servicios": "Service history",
+ "Archivo de fotos, vídeos e incidencias": "Photos, videos and incident archive",
+ "Inspección de apartamentos": "Apartment inspections",
+ "Notificaciones": "Notifications",
+ "Búsqueda global": "Global search",
+ "Informes": "Reports",
+ "Sincronización sin conexión": "Offline synchronization",
+ "Copia de seguridad / Recuperación": "Backup / Recovery",
+ "Auditoría": "Audit",
+ "Privacidad / RGPD": "Privacy / GDPR",
+ "Seguridad / MFA": "Security / MFA",
+ "Mi perfil": "My profile",
+ "Cerrar sesión": "Log out",
+ "Cerrar": "Close",
+ "Actualizar": "Refresh",
+ "Instalar aplicación": "Install app",
+ "Ver detalle": "View details",
+ "Asignar empleado": "Assign employee",
+ "Prioridad": "Priority",
+ "Urgente": "Urgent",
+ "Normal": "Normal",
+ "Cliente": "Client",
+ "Apartamento": "Apartment",
+ "Dirección": "Address",
+ "Tipología": "Property type",
+ "Fecha": "Date",
+ "Sin programar": "Not scheduled",
+ "Base imponible": "Taxable amount",
+ "IVA": "VAT",
+ "Total": "Total",
+ "Pendiente": "Pending",
+ "Aceptado": "Accepted",
+ "Rechazado": "Rejected",
+ "Nuevo presupuesto": "New quote",
+ "Pendiente de aprobación": "Awaiting approval",
+ "Aceptados": "Accepted",
+ "Rechazados": "Rejected",
+ "Facturas generadas": "Invoices issued",
+ "Historial de presupuestos": "Quote history",
+ "Configuración del correo responsable": "Responsible email settings",
+ "Enviar presupuesto al cliente": "Send quote to client",
+ "Enviar esta factura al cliente": "Send this invoice to client",
+ "Guardar": "Save",
+ "Cancelar": "Cancel",
+ "Editar": "Edit",
+ "Buscar": "Search",
+ "Nombre": "Name",
+ "Correo electrónico": "Email address",
+ "Teléfono": "Phone",
+ "Guardar cambios": "Save changes",
+ "Sin resultados": "No results",
+ "No hay servicios registrados.": "No services have been registered.",
+ "Emergencias 24 h": "24-hour emergencies",
+ "Abrir incidencia": "Report an incident",
+ "Pendiente de aceptación": "Awaiting acceptance",
+ "Español": "Spanish",
+ "Portugués": "Portuguese",
+ "Português": "Portuguese",
+ "Limpieza Airbnb": "Airbnb cleaning",
+ "Limpieza alojamiento": "Accommodation cleaning",
+ "Mantenimiento": "Maintenance",
+ "Pintura": "Painting",
+ "Fontanería": "Plumbing",
+ "Electricidad": "Electrical work",
+ "Limpieza clínica": "Clinic cleaning",
+ "Limpieza oficina": "Office cleaning",
+ "Sin IVA": "Excluding VAT",
+ "A camino": "On the way",
+ "En curso": "In progress",
+ "Español (original)": "Spanish (original)",
+ "Idioma": "Language",
+ "Excelencia en cada detalle · ROMANO PROPERTY CARE": "Excellence in every detail · ROMANO PROPERTY CARE",
+ "Versículo del día": "Verse of the day",
+ "PROPIEDADES IMPECABLES": "IMPECCABLE PROPERTIES",
+ "CLIENTE SATISFECHO": "SATISFIED CLIENT",
+ "Todo bajo control para que cada propiedad y cada servicio estén impecables.": "Everything under control so every property and every service is impeccable.",
+ "Servicio actual": "Current service",
+ "Sin servicio en curso": "No service in progress",
+ "GESTIÓN PREMIUM": "PREMIUM MANAGEMENT",
+ "Calendario": "Calendar",
+ "Documentos": "Documents",
+ "Archivo e incidencias": "Archive and incidents",
+ "Chat": "Chat",
+ "Alertas": "Alerts",
+ "Soporte / Ayuda": "Support / Help",
+ "Ver todos": "View all",
+ "Ver todas": "View all",
+ "Ver perfil": "View profile",
+ "Servicios en tiempo real": "Real-time services",
+ "Mis propiedades": "My properties",
+ "Buenos días": "Good morning",
+ "Buenas tardes": "Good afternoon",
+ "Buenas noches": "Good evening",
+ "Funcionario de limpieza": "Cleaning staff",
+ "Empleado de limpieza": "Cleaning staff",
+ "Administrador": "Administrator",
+ "Supervisor": "Supervisor",
+ "No hay servicios programados.": "No scheduled services.",
+ "No hay propiedades.": "No properties.",
+ "Operación": "Operations",
+ "Equipo · Jornadas": "Team · Shifts",
+ "Documentos · Comunicación": "Documents · Communication",
+ "Inicio": "Home",
+ "Pedir material": "Request materials",
+ "Guardar ocurrencia en el servicio": "Save incident to service",
+ "Roupa danificada / manchada": "Damaged / stained linen",
+ "Sem roupa": "No linen",
+ "Fotografías y vídeos": "Photos and videos",
+ "Cantidad": "Quantity",
+ "Fotografía": "Photo",
+ "Añadir otra pieza": "Add another item",
+ "Seleccionar pieza del catálogo": "Select item from catalog",
+ "Observaciones": "Notes",
+ "Descripción / observaciones": "Description / notes",
+ "Tiempo adicional": "Additional time",
+ "Pausar": "Pause",
+ "Parar cronómetro": "Stop timer",
+ "Solicitudes de tiempo adicional": "Additional time requests",
+ "Aprobado": "Approved",
+ "En revisión": "Under review",
+ "Check-in": "Check-in",
+ "Check-out": "Check-out",
+ "Lavandería": "Laundry",
+ "Ropa extra": "Extra linen",
+ "Ropa dañada": "Damaged linen",
+ "Incidencia": "Incident",
+ "Sí": "Yes",
+ "No": "No",
+ "Todos": "All",
+ "Activo": "Active",
+ "Inactivo": "Inactive",
+ "Código": "Code",
+ "Estado": "Status",
+ "Acciones": "Actions",
+ "Precio": "Price",
+ "Unidad": "Unit",
+ "Categoría": "Category",
+ "Descripción": "Description",
+ "Observación": "Note",
+ "Observaciones del trabajo realizado": "Work notes",
+ "Hora": "Time",
+ "Fecha de inicio": "Start date",
+ "Fecha de finalización": "End date",
+ "Empleado asignado": "Assigned employee",
+ "Propiedad": "Property",
+ "Tipo de servicio": "Service type",
+ "Importe": "Amount",
+ "Coste": "Cost",
+ "Beneficio": "Profit",
+ "Pagado": "Paid",
+ "Vencido": "Overdue",
+ "Borrador": "Draft",
+ "Enviado": "Sent",
+ "Confirmar": "Confirm",
+ "Volver": "Back",
+ "Siguiente": "Next",
+ "Anterior": "Previous",
+ "Añadir": "Add",
+ "Nuevo": "New",
+ "Ver": "View",
+ "Descargar": "Download",
+ "Subir archivo": "Upload file",
+ "Seleccionar archivos": "Choose files",
+ "Sin archivos seleccionados": "No files selected",
+ "Sin datos": "No data",
+ "Cargando...": "Loading...",
+ "Error": "Error",
+ "Correcto": "Success",
+ "La sesión ha caducado": "Your session has expired",
+ "Cerrar modal": "Close window",
+ "Semana": "Week",
+ "Mes": "Month",
+ "Día": "Day",
+ "Hoy": "Today",
+ "Mañana": "Tomorrow",
+ "Ayer": "Yesterday",
+ "Lunes": "Monday",
+ "Martes": "Tuesday",
+ "Miércoles": "Wednesday",
+ "Jueves": "Thursday",
+ "Viernes": "Friday",
+ "Sábado": "Saturday",
+ "Domingo": "Sunday"
+}
+};function romanoLang(){const v=localStorage.getItem("romano_language");return ["es","pt","en"].includes(v)?v:"es"}
 function romanoTranslateText(text,lang){
  let dict=ROMANO_I18N[lang]||ROMANO_I18N.es, out=text;
  const keys=Object.keys(dict).sort((a,b)=>b.length-a.length);
@@ -6315,7 +6535,7 @@ function applyRomanoLanguage(root=document.body){
  root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>{for(const a of ["placeholder","title","aria-label"]){const v=el.getAttribute(a);if(v)el.setAttribute(a,romanoTranslateText(v,lang))}});
 }
 function setRomanoLanguage(lang){
- localStorage.setItem("romano_language",lang==="pt"?"pt":"es");
+ localStorage.setItem("romano_language",["es","pt","en"].includes(lang)?lang:"es");
  location.reload();
 }
 function initRomanoLanguage(){
