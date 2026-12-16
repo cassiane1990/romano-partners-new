@@ -7812,14 +7812,22 @@ function masterItemRows(){const rows=[...masterLinenRows()];[["KITCHEN","Kit coc
 function masterClientCleaningOptions(){
  const clientId=$("mpClient")?.value||"";
  if(clientId!=="9ea22348-9d61-47dc-89b0-c0dfbd5fc56a")return null;
- // ALEHOST: a seta mostra apenas a limpeza base do catálogo; extras e desconto são calculados abaixo.
+ // ALEHOST: 14 combinações de tipologia; preços existentes mantidos e os ainda não definidos ficam por preencher no catálogo.
  return[
-  {code:"T1-1B",name:"T1 · limpieza base €24,00 (sem IVA)",price:24,tax:false},
-  {code:"T2-1B",name:"T2 · 1 baño · limpieza base €28,00 (sem IVA)",price:28,tax:false},
-  {code:"T2-2B",name:"T2 · 2 baños · limpieza base €30,00 (sem IVA)",price:30,tax:false},
-  {code:"T3-2B",name:"T3 · 2 baños · limpieza base €34,00 (sem IVA)",price:34,tax:false},
-  {code:"T3-3B",name:"T3 · 3 baños · limpieza base €36,00 (sem IVA)",price:36,tax:false},
-  ...MASTER_PRICES.cleaning.filter(p=>/^T4|^T5/.test(p.code))
+  {code:"T1-1B",name:"T1 · 1 dormitorio · 1 baño · limpieza base €24,00 (sem IVA)",price:24,tax:false},
+  {code:"T1-2B",name:"T1 · 1 dormitorio · 2 baños",price:null,tax:false},
+  {code:"T2-1B",name:"T2 · 2 dormitorios · 1 baño · limpieza base €28,00 (sem IVA)",price:28,tax:false},
+  {code:"T2-2B",name:"T2 · 2 dormitorios · 2 baños · limpieza base €30,00 (sem IVA)",price:30,tax:false},
+  {code:"T2-3B",name:"T2 · 2 dormitorios · 3 baños",price:null,tax:false},
+  {code:"T3-2B",name:"T3 · 3 dormitorios · 2 baños · limpieza base €34,00 (sem IVA)",price:34,tax:false},
+  {code:"T3-3B",name:"T3 · 3 dormitorios · 3 baños · limpieza base €36,00 (sem IVA)",price:36,tax:false},
+  {code:"T3-4B",name:"T3 · 3 dormitorios · 4 baños",price:null,tax:false},
+  {code:"T4-2B",name:"T4 · 4 dormitorios · 2 baños · limpieza base €85,00 (sem IVA)",price:85,tax:false},
+  {code:"T4-3B",name:"T4 · 4 dormitorios · 3 baños · limpieza base €95,00 (sem IVA)",price:95,tax:false},
+  {code:"T4-4B",name:"T4 · 4 dormitorios · 4 baños · limpieza base €110,00 (sem IVA)",price:110,tax:false},
+  {code:"T5-3B",name:"T5 · 5 dormitorios · 3 baños",price:null,tax:false},
+  {code:"T5-4B",name:"T5 · 5 dormitorios · 4 baños",price:null,tax:false},
+  {code:"T5-5B",name:"T5 · 5 dormitorios · 5 baños",price:null,tax:false}
  ];
 }
 function masterSelectedCleaning(){const type=$("mpCleaningType")?.value||"airbnb",cat=SERVICE_CLEANING_CATALOG[type]||SERVICE_CLEANING_CATALOG.airbnb,options=type==="airbnb"?(masterClientCleaningOptions()||cat.options):cat.options,opt=options.find(x=>x.code===($("mpCleaning")?.value))||options[0];let price=opt?.price,custom=$("mpCleaningPrice");if(custom&&!custom.readOnly)price=Math.max(0,Number(custom.value||0));return{type,cat,opt,price,qty:Math.max(1,Number($("mpCleaningQty")?.value||1))}}
