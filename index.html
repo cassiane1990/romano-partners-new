@@ -5267,8 +5267,28 @@ async function romanoEnsurePackPriceRows(){
   if(r.error)throw r.error;
  }
 }
+async function romanoEnsureExtraLinenRows(){
+ const defaults=[
+  {code:"PIECE-EDREDON",name:"Edredón",unit:"unidad"},
+  {code:"PIECE-FUNDA-EDREDON",name:"Funda de edredón",unit:"unidad"},
+  {code:"PIECE-SABANA",name:"Sábana",unit:"unidad"},
+  {code:"PIECE-FUNDA-ALMOHADA",name:"Funda de almohada",unit:"unidad"},
+  {code:"PIECE-ALFOMBRA",name:"Alfombra",unit:"unidad"},
+  {code:"PIECE-TOALLA-BANO",name:"Toalla de baño",unit:"unidad"},
+  {code:"PIECE-TOALLA-ROSTRO",name:"Toalla de rostro",unit:"unidad"}
+ ];
+ const q=await sb.from("service_catalog").select("code").eq("company_id",currentProfile.company_id).eq("category","linen_extra").in("code",defaults.map(x=>x.code));
+ if(q.error)throw q.error;
+ const existing=new Set((q.data||[]).map(x=>String(x.code||"").toUpperCase()));
+ for(const item of defaults){
+  if(existing.has(item.code))continue;
+  const r=await sb.rpc("romano_catalog_manage",{p_action:"insert",p_id:null,p_category:"linen_extra",p_code:item.code,p_name:item.name,p_description:"Pieza de ropa extra facturada por unidad.",p_unit:item.unit,p_price:null,p_tax_included:true,p_active:true});
+  if(r.error)throw r.error;
+ }
+}
 async function romanoCatalogManager(category){
  if(category==="linen"&&!demoMode&&canManage()){try{await romanoEnsurePackPriceRows()}catch(e){console.warn("ROMANO: no se pudieron inicializar los precios de packs:",e?.message||e)}}
+ if(category==="linen_extra"&&!demoMode&&canManage()){try{await romanoEnsureExtraLinenRows()}catch(e){console.warn("ROMANO: no se pudieron inicializar las piezas extra:",e?.message||e)}}
  const title=romanoCatalogCategoryLabel(category);
  const r=await sb.from("service_catalog").select("id,code,name,description,unit,price,tax_included,active,updated_at").eq("category",category).order("name");
  if(r.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';return}
@@ -5276,7 +5296,7 @@ async function romanoCatalogManager(category){
  const packs=isLinen?rows.filter(x=>String(x.code||"").toUpperCase().startsWith("PACK-")):rows;
  const extras=isLinen?rows.filter(x=>String(x.code||"").toUpperCase().startsWith("PIECE-")):[];
  const otherRows=isLinen?rows.filter(x=>!String(x.code||"").toUpperCase().startsWith("PACK-")&&!String(x.code||"").toUpperCase().startsWith("PIECE-")):[];
- const renderRows=list=>list.length?'<table class="table"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th>Valor</th><th>IVA</th><th>Activo</th><th></th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.description||"")+'</div></td><td>'+esc(x.unit||"—")+'</td><td>'+masterMoney(x.price||0)+'</td><td>'+esc(x.tax_included?"Incluido":"No incluido")+'</td><td>'+esc(x.active?"Sí":"No")+'</td><td><button class="btn" onclick="romanoCatalogEdit('+JSON.stringify(x.id)+')">Editar</button> <button class="btn" onclick="romanoCatalogDelete('+JSON.stringify(x.id)+','+JSON.stringify(category)+')">Eliminar</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">No hay artículos registrados en esta sección.</div>';
+ const renderRows=list=>list.length?'<table class="table"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th>Valor</th><th>IVA</th><th>Activo</th><th></th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.description||"")+'</div></td><td>'+esc(x.unit||"—")+'</td><td>'+(x.price==null?"—":masterMoney(x.price))+'</td><td>'+esc(x.tax_included?"Incluido":"No incluido")+'</td><td>'+esc(x.active?"Sí":"No")+'</td><td><button class="btn" onclick="romanoCatalogEdit('+JSON.stringify(x.id)+')">Editar</button> <button class="btn" onclick="romanoCatalogDelete('+JSON.stringify(x.id)+','+JSON.stringify(category)+')">Eliminar</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">No hay artículos registrados en esta sección.</div>';
  $("content").innerHTML='<div class="panel"><div class="panel-head"><div><h3>Catálogo · '+esc(title)+'</h3><div class="muted">'+(isLinen?'Packs completos e peças individuais. Para peças extra, use um código iniciado por PIECE-.':'Crea, edita, activa/desactiva y elimina los artículos que utiliza ROMANO PROPERTY CARE.')+'</div></div>'+(canWrite?'<button class="btn gold" onclick="romanoCatalogNew(&quot;'+category+'&quot;)">＋ Añadir</button>':'')+'</div>'+
  (isLinen?'<h3>Packs completos</h3>'+renderRows(packs)+'<h3 style="margin-top:22px">Ropa extra por unidad</h3>'+renderRows(extras)+(otherRows.length?'<h3 style="margin-top:22px">Otros artículos de ropa</h3>'+renderRows(otherRows):''):renderRows(rows))+'</div>';
 }
@@ -5292,7 +5312,7 @@ function romanoCatalogModal(category,x){
  '<div class="two"><div class="field"><label>Código</label><input id="rcCode" value="'+esc(x?.code||"")+'" placeholder="Ej. LIN-001"></div><div class="field"><label>Unidad</label><input id="rcUnit" value="'+esc(x?.unit||"unidad")+'" placeholder="unidad, kg, kit..."></div></div>'+
  '<div class="field"><label>Nombre</label><input id="rcName" value="'+esc(x?.name||"")+'" required></div>'+
  '<div class="field"><label>Descripción</label><textarea id="rcDescription">'+esc(x?.description||"")+'</textarea></div>'+
- '<div class="two"><div class="field"><label>Valor (€)</label><input id="rcPrice" type="number" min="0" step="0.01" value="'+Number(x?.price||0)+'"></div><div class="field"><label>IVA</label><select id="rcTax"><option value="false" '+(x?.tax_included?"":"selected")+'>No incluido</option><option value="true" '+(x?.tax_included?"selected":"")+
+ '<div class="two"><div class="field"><label>Valor (€)</label><input id="rcPrice" type="number" min="0" step="0.01" value="'+(x?.price==null?"":Number(x.price))+'"></div><div class="field"><label>IVA</label><select id="rcTax"><option value="false" '+(x?.tax_included?"":"selected")+'>No incluido</option><option value="true" '+(x?.tax_included?"selected":"")+
  '>Incluido</option></select></div></div><div class="field"><label>Activo</label><select id="rcActive"><option value="true" '+(x?.active!==false?"selected":"")+'>Sí</option><option value="false" '+(x?.active===false?"selected":"")+'>No</option></select></div>'+
  '<button type="button" class="primary" onclick="romanoCatalogSave('+JSON.stringify(x?.id||null)+','+JSON.stringify(category)+')">Guardar</button>');
 }
