@@ -5269,13 +5269,13 @@ async function romanoEnsurePackPriceRows(){
 }
 async function romanoEnsureExtraLinenRows(){
  const defaults=[
-  {code:"PIECE-EDREDON",name:"Edredón",unit:"unidad"},
-  {code:"PIECE-FUNDA-EDREDON",name:"Funda de edredón",unit:"unidad"},
-  {code:"PIECE-SABANA",name:"Sábana",unit:"unidad"},
-  {code:"PIECE-FUNDA-ALMOHADA",name:"Funda de almohada",unit:"unidad"},
-  {code:"PIECE-ALFOMBRA",name:"Alfombra",unit:"unidad"},
-  {code:"PIECE-TOALLA-BANO",name:"Toalla de baño",unit:"unidad"},
-  {code:"PIECE-TOALLA-ROSTRO",name:"Toalla de rostro",unit:"unidad"}
+  {code:"UNIT_001",name:"Alfombra",unit:"unidad"},
+  {code:"UNIT_002",name:"Edredón",unit:"unidad"},
+  {code:"UNIT_003",name:"Funda de almohada",unit:"unidad"},
+  {code:"UNIT_004",name:"Funda de edredón",unit:"unidad"},
+  {code:"UNIT_005",name:"Sábana",unit:"unidad"},
+  {code:"UNIT_006",name:"Toalla de baño",unit:"unidad"},
+  {code:"UNIT_007",name:"Toalla de rostro",unit:"unidad"}
  ];
  const q=await sb.from("service_catalog").select("code").eq("company_id",currentProfile.company_id).eq("category","linen").in("code",defaults.map(x=>x.code));
  if(q.error)throw q.error;
