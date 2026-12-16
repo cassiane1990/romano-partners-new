@@ -4093,12 +4093,15 @@ async function renderServiceOccurrenceHistory(serviceId){
 }
 function serviceOccurrenceCatalogRows(kind){
  const rows=window.__romanoOccurrenceLinenCatalog||[];
- return rows.filter(x=>kind==="extra"?/^(UNIT_|PIECE-)/i.test(x.code||[]):/^R\\.D /i.test(x.code||""));
+ return rows.filter(x=>kind==="extra"?/^(UNIT_|PIECE-)/i.test(x.code||[]):/^R\.D /i.test(x.code||""));
 }
 function serviceOccurrenceItemRowHtml(kind="extra"){
  const items=serviceOccurrenceCatalogRows(kind);
- const opts=items.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+' · '+esc(x.code)+' · '+masterMoney(x.price)+'</option>').join("");
- return '<div class="rpc-occ-item-row" data-kind="'+kind+'"><div class="rpc-occ-item-select"><label>Peça do catálogo</label><select name="linen_item_code" required onchange="updateServiceOccurrenceEstimate(this.form)"><option value="">— Selecionar peça —</option>'+opts+'</select></div><div class="rpc-occ-item-qty"><label>Quantidade</label><input name="linen_quantity" type="number" min="1" max="50" step="1" value="1" required oninput="updateServiceOccurrenceEstimate(this.form)"></div><div class="rpc-occ-item-photo"><label>Fotografia (opcional)</label><label class="rpc-occ-photo-btn">📷 Adicionar foto<input name="linen_photo" type="file" accept="image/*" multiple onchange="previewServiceOccurrencePhoto(this)"></label><div class="rpc-occ-photo-preview"></div></div><button type="button" class="rpc-occ-remove" title="Remover peça" onclick="removeServiceOccurrenceItemRow(this)">×</button></div>';
+ const opts=items.map(x=>{
+  const noPrice=!(Number(x.price)>0);
+  return '<option value="'+esc(x.code)+'" '+(noPrice?'disabled':'')+'>'+esc(x.name)+' · '+esc(x.code)+' · '+(noPrice?'Preço por definir':masterMoney(x.price))+'</option>';
+ }).join("");
+ return '<div class="rpc-occ-item-row" data-kind="'+kind+'"><div class="rpc-occ-item-select"><label>Peça de roupa</label><select name="linen_item_code" required onchange="updateServiceOccurrenceEstimate(this.form)"><option value="">— Selecionar peça do catálogo —</option>'+opts+'</select></div><div class="rpc-occ-item-qty"><label>Quantidade</label><input name="linen_quantity" type="number" min="1" max="50" step="1" value="1" required oninput="updateServiceOccurrenceEstimate(this.form)"></div><div class="rpc-occ-item-photo"><label>Fotografia (opcional)</label><label class="rpc-occ-photo-btn">📷 Adicionar foto<input name="linen_photo" type="file" accept="image/*" multiple onchange="previewServiceOccurrencePhoto(this)"></label><div class="rpc-occ-photo-preview"></div></div><button type="button" class="rpc-occ-remove" title="Remover peça" onclick="removeServiceOccurrenceItemRow(this)">×</button></div>';
 }
 function addServiceOccurrenceItemRow(){
  const box=document.getElementById("rpcOccurrenceItems"),form=box?.closest("form"),kind=form?.elements.kind.value||"extra";
@@ -4131,21 +4134,27 @@ function setServiceOccurrenceKind(btn,kind){
  const form=btn?.closest("form");if(!form)return;
  form.elements.kind.value=kind;
  form.querySelectorAll(".rpc-occ-kind").forEach(x=>x.classList.toggle("active",x===btn));
- const box=form.querySelector("#rpcOccurrenceItems");
- if(box)box.innerHTML=serviceOccurrenceItemRowHtml(kind);
+ const panel=form.querySelector(".rpc-occ-entry-area"),box=form.querySelector("#rpcOccurrenceItems");
+ const add=form.querySelector(".rpc-occ-add"),estimate=form.querySelector(".rpc-occ-estimate"),footer=form.querySelector(".rpc-occ-footer");
+ const active=kind==="extra"||kind==="damaged";
+ if(panel)panel.hidden=!active;
+ if(add)add.hidden=!active;
+ if(estimate)estimate.hidden=!active;
+ if(footer)footer.hidden=!active;
+ if(box)box.innerHTML=active?serviceOccurrenceItemRowHtml(kind):"";
  updateServiceOccurrenceEstimate(form);
 }
 function updateServiceOccurrenceEstimate(form){
  if(!form)return;
- const kind=form.elements.kind?.value||"extra",items=serviceOccurrenceCatalogRows(kind),rate=Number(form.dataset.taxRate||21)/100;
+ const kind=form.elements.kind?.value||"none",items=serviceOccurrenceCatalogRows(kind),rate=Number(form.dataset.taxRate||21)/100;
  let total=0,selected=0;
  form.querySelectorAll(".rpc-occ-item-row").forEach(row=>{
   const code=row.querySelector("select[name='linen_item_code']")?.value||"";
   const qty=Math.max(1,Number(row.querySelector("input[name='linen_quantity']")?.value||1));
   const item=items.find(x=>x.code===code);
-  if(!item)return;
+  if(!item||!(Number(item.price)>0))return;
   selected++;
-  const line=Number(item.price||0)*qty;
+  const line=Number(item.price)*qty;
   total+=item.tax===true?line:line*(1+rate);
  });
  const amount=form.querySelector(".rpc-occ-estimate-value");
@@ -4157,21 +4166,23 @@ function renderServiceOccurrenceForm(service,linenItems=[]){
  const allowed=["admin","supervisor"].includes(role())||(role()==="employee"&&(service.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true));
  const finished=["completed","approved","supervised"].includes(service.status);
  if(!allowed||!finished)return "";
- window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null&&Number(x.price)>0).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price),tax:x.tax_included===true,unit:x.unit||"unidad"}));
- return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Registar roupa após a limpeza</h3><div class="muted">O valor é calculado automaticamente pelo preço e quantidade do catálogo.</div></div></div>'+
- '<div class="notice">Serviço finalizado · o acréscimo será somado ao valor do serviço e ao resumo financeiro.</div>'+
+ window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price||0),tax:x.tax_included===true,unit:x.unit||"unidad"}));
+ return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Ocorrência de roupa</h3><div class="muted">Registe roupa extra ou roupa danificada neste serviço. Os valores seguem o catálogo.</div></div></div>'+
  '<form class="rpc-occ-form" data-tax-rate="'+(service.tax_country==="PT"?23:21)+'" onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)">'+
- '<input type="hidden" name="kind" value="extra"><div class="rpc-occ-kinds"><button type="button" class="rpc-occ-kind active" onclick="setServiceOccurrenceKind(this,&#39;extra&#39;)">＋ <span>Roupa extra</span></button><button type="button" class="rpc-occ-kind" onclick="setServiceOccurrenceKind(this,&#39;damaged&#39;)">⚠ <span>Roupa danificada</span></button></div>'+
- '<div class="rpc-occ-items-head"><b>Peças e quantidades</b><span>Preço automático do catálogo</span></div><div id="rpcOccurrenceItems">'+serviceOccurrenceItemRowHtml("extra")+'</div>'+
- '<button type="button" class="btn rpc-occ-add" onclick="addServiceOccurrenceItemRow()">＋ Adicionar outra peça</button>'+
- '<div class="rpc-occ-estimate"><span><small class="rpc-occ-estimate-count">0 peça(s) selecionada(s)</small><b>Acréscimo calculado</b></span><strong class="rpc-occ-estimate-value">€0,00</strong></div>'+
- '<div class="rpc-occ-footer"><button class="btn gold" type="submit">Guardar e atualizar valor do serviço</button></div></form></div>';
+ '<input type="hidden" name="kind" value="none"><div class="rpc-occ-kinds">'+
+ '<button type="button" class="rpc-occ-kind active" onclick="setServiceOccurrenceKind(this,&#39;none&#39;)">▱ <span>Sem ocorrência</span></button>'+
+ '<button type="button" class="rpc-occ-kind" onclick="setServiceOccurrenceKind(this,&#39;extra&#39;)">＋ <span>Roupa extra</span></button>'+
+ '<button type="button" class="rpc-occ-kind" onclick="setServiceOccurrenceKind(this,&#39;damaged&#39;)">♧ <span>Roupa danificada / manchada</span></button></div>'+
+ '<div class="rpc-occ-entry-area" hidden><div class="rpc-occ-items-head"><b>Peças da ocorrência</b><span>Selecione uma ou mais peças</span></div><div id="rpcOccurrenceItems">'+serviceOccurrenceItemRowHtml("extra")+'</div></div>'+
+ '<button type="button" class="btn rpc-occ-add" hidden onclick="addServiceOccurrenceItemRow()">＋ Adicionar outra peça</button>'+
+ '<div class="rpc-occ-estimate" hidden><span><small class="rpc-occ-estimate-count">0 peça(s) selecionada(s)</small><b>Acréscimo calculado pelo catálogo</b></span><strong class="rpc-occ-estimate-value">€0,00</strong></div>'+
+ '<div class="rpc-occ-footer" hidden><button class="btn gold" type="submit">Guardar ocorrência no serviço</button></div></form></div>';
 }
 async function saveServiceOccurrence(event,serviceId,propertyId){
  event.preventDefault();
  if(demoMode){toast("Use a sessão de produção para guardar ocorrências.");return}
  const form=event.currentTarget,kind=form.elements.kind.value;
- if(!["extra","damaged"].includes(kind)){toast("Selecione roupa extra ou roupa danificada.");return}
+ if(!["extra","damaged"].includes(kind)){toast("Selecione Roupa extra ou Roupa danificada. Se não houve ocorrência, mantenha Sem ocorrência.");return}
  const items=serviceOccurrenceCatalogRows(kind);
  const rows=Array.from(form.querySelectorAll(".rpc-occ-item-row")).map(row=>({
   code:(row.querySelector("select[name='linen_item_code']")?.value||"").trim().toUpperCase(),
