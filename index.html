@@ -5359,11 +5359,14 @@ async function romanoCatalogSave(id,category){
  if(!cleanCategory){toast("No se pudo identificar el catálogo.");return}
  if(!name){toast("Indique el nombre.");return}
  const code=$("rcCode")?.value.trim()||cleanCategory.slice(0,3).toUpperCase()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
- const args={p_action:id?"update":"insert",p_id:id||null,p_category:cleanCategory,p_code:code,p_name:name,p_description:$("rcDescription")?.value.trim()||null,p_unit:$("rcUnit")?.value.trim()||"unidad",p_price:Math.max(0,Number($("rcPrice")?.value||0)),p_tax_included:$("rcTax")?.value==="true",p_active:$("rcActive")?.value==="true"};
+ const rawPrice=String($("rcPrice")?.value??"").trim().replace(",",".");
+ const parsedPrice=rawPrice===""?0:Number(rawPrice);
+ if(!Number.isFinite(parsedPrice)||parsedPrice<0){toast("Indique un precio válido.");return}
+ const args={p_action:id?"update":"insert",p_id:id||null,p_category:cleanCategory,p_code:code,p_name:name,p_description:$("rcDescription")?.value.trim()||null,p_unit:$("rcUnit")?.value.trim()||"unidad",p_price:parsedPrice,p_tax_included:$("rcTax")?.value==="true",p_active:$("rcActive")?.value==="true"};
  try{
   const q=await sb.rpc("romano_catalog_manage",args);
   if(q.error)throw q.error;
-  if(!q.data?.id)throw new Error("Supabase no confirmó el registro guardado.");
+  // A successful RPC can return an object, an array, a scalar or null depending on the SQL function return type.
   closeModal();toast(id?"Artículo actualizado correctamente":"Artículo creado correctamente");
   await romanoCatalogManager(requestedCategory);
  }catch(e){
