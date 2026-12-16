@@ -5351,7 +5351,7 @@ function romanoCatalogModal(category,x){
  '<div class="field"><label>Descripción</label><textarea id="rcDescription">'+esc(x?.description||"")+'</textarea></div>'+
  '<div class="two"><div class="field"><label>Valor (€)</label><input id="rcPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+(x?.price==null?"":String(x.price).replace(".",","))+'"></div><div class="field"><label>IVA</label><select id="rcTax"><option value="false" '+(x?.tax_included?"":"selected")+'>No incluido</option><option value="true" '+(x?.tax_included?"selected":"")+
  '>Incluido</option></select></div></div><div class="field"><label>Activo</label><select id="rcActive"><option value="true" '+(x?.active!==false?"selected":"")+'>Sí</option><option value="false" '+(x?.active===false?"selected":"")+'>No</option></select></div>'+
- '<button type="button" class="primary" onclick="romanoCatalogSave('+JSON.stringify(x?.id||null)+','+JSON.stringify(category)+')">Guardar</button>');
+ '<button type="button" class="primary" onclick="romanoCatalogSave(&quot;'+esc(x?.id||"")+'&quot;,&quot;'+esc(category)+'&quot;)">Guardar</button>');
 }
 async function romanoCatalogSave(id,category){
  if(!canManage()){toast("Solo Admin/Supervisor puede guardar artículos.");return}
