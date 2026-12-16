@@ -328,6 +328,27 @@ button[data-action="create"],button[data-action="save"]{
 #modal.romano-service-create .mpLinenEntryRow .field select,#modal.romano-service-create .mpLinenEntryRow .field input{height:34px;padding:6px 9px;font-size:12px}
 #modal.romano-service-create .mpLinenDamaged{background:#fffaf8;border-color:#ead1ca}
 @media(max-width:900px){#modal.romano-service-create .wizard-grid{grid-template-columns:1fr}#modal.romano-service-create .modal-card{width:calc(100vw - 24px);padding:14px}}
+
+/* ROMANO · compact clothing occurrence form */
+.rpc-occ-panel{margin-top:12px!important;border:1px solid #e6d8c2!important;background:#fffdf9!important;padding:16px!important}
+.rpc-occ-panel .panel-head{margin-bottom:12px}
+.rpc-occ-kinds{display:grid;grid-template-columns:1fr 1.3fr;gap:9px;margin:10px 0 16px}
+.rpc-occ-kind{min-height:48px;border:1px solid #e5dac8;border-radius:13px;background:#fff;color:#3b3328;font-weight:700;padding:10px 12px;text-align:left}
+.rpc-occ-kind.active{border-color:#bd9146;background:#fbf1dc;color:#805d25;box-shadow:inset 0 0 0 1px #bd914633}
+.rpc-occ-items-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 8px;color:#40382e;font-size:13px}
+.rpc-occ-items-head span{font-size:10px;color:#918679}
+.rpc-occ-item-row{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(85px,.45fr) minmax(155px,.8fr) 32px;gap:10px;align-items:end;padding:11px;margin:8px 0;border:1px solid #eadfce;border-radius:13px;background:#fff}
+.rpc-occ-item-row label{display:block;font-size:11px;font-weight:700;color:#5a4b37;margin:0 0 6px}
+.rpc-occ-item-row select,.rpc-occ-item-row input[type=number]{width:100%;height:39px;border:1px solid #e3d9ca;border-radius:10px;background:#fff;padding:7px 10px;min-width:0}
+.rpc-occ-photo-btn{height:39px;border:1px solid #e3d9ca;border-radius:10px;display:flex!important;align-items:center;justify-content:center;gap:7px;padding:0 10px;cursor:pointer;background:#fffaf2;color:#765522!important}
+.rpc-occ-photo-btn input{display:none}
+.rpc-occ-photo-preview{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.rpc-occ-photo-preview img{width:38px;height:34px;object-fit:cover;border-radius:6px;border:1px solid #e5dac8}
+.rpc-occ-remove{width:30px;height:35px;border:1px solid #eadfce;border-radius:9px;background:#fff;color:#8a5c43;font-size:19px}
+.rpc-occ-add{margin-top:4px;border-color:#bd9146!important;color:#795a2d!important;background:#fff!important}
+.rpc-occ-footer{display:flex;justify-content:flex-start;margin-top:14px}
+.rpc-occ-footer .btn{min-width:250px;min-height:42px}
+@media(max-width:700px){.rpc-occ-panel{padding:12px!important}.rpc-occ-kinds{grid-template-columns:1fr 1fr}.rpc-occ-kind{font-size:11px;padding:8px}.rpc-occ-item-row{grid-template-columns:minmax(0,1fr) 84px 32px;gap:8px}.rpc-occ-item-select{grid-column:1/3}.rpc-occ-item-qty{grid-column:1}.rpc-occ-item-photo{grid-column:2}.rpc-occ-remove{grid-column:3;grid-row:2}.rpc-occ-footer .btn{width:100%;min-width:0}}
 </style></style></style><style id="romano-urgent-cleaning-style">.service-urgent-badge{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:5px 9px;border-radius:999px;background:#fff0ed;color:#a72d20;border:1px solid #efb7ad;font-size:10px;font-weight:800;letter-spacing:.06em}.services-flow{flex-wrap:wrap}.services-flow span{white-space:nowrap}</style>
 <style id="romano-service-status-buttons">.service-status-btn{background:#8a5a3b!important;color:#fff!important;border-color:#8a5a3b!important;font-weight:700}.service-status-btn.active{background:#2f80c9!important;color:#fff!important;border-color:#2f80c9!important}.service-status-btn:hover{background:#70472f!important;border-color:#70472f!important}.service-status-btn.active:hover{background:#256ea9!important;border-color:#256ea9!important}</style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style id="romano-premium-responsive">
@@ -4066,56 +4087,92 @@ async function renderServiceOccurrenceHistory(serviceId){
  }));
  return '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Ocorrências e roupa danificada</h3><div class="muted">Registos reais deste serviço, separados do estado da limpeza.</div></div><span class="pill">'+rows.length+' ocorrência(s)</span></div>'+(cards.join("")||'<div class="empty">Ainda não existem ocorrências neste serviço.</div>')+'</div>';
 }
-function renderServiceOccurrenceForm(service,damagedItems=[]){
+function serviceOccurrenceItemRowHtml(optionsHtml){
+ return '<div class="rpc-occ-item-row"><div class="rpc-occ-item-select"><label>Peça de roupa</label><select name="linen_item_id" required><option value="">— Selecionar peça do catálogo —</option>'+optionsHtml+'</select></div><div class="rpc-occ-item-qty"><label>Quantidade</label><input name="linen_quantity" type="number" min="1" step="1" value="1" required></div><div class="rpc-occ-item-photo"><label>Fotografia</label><label class="rpc-occ-photo-btn">📷 Adicionar foto<input name="linen_photo" type="file" accept="image/*" multiple onchange="previewServiceOccurrencePhoto(this)"></label><div class="rpc-occ-photo-preview"></div></div><button type="button" class="rpc-occ-remove" title="Remover peça" onclick="removeServiceOccurrenceItemRow(this)">×</button></div>';
+}
+function addServiceOccurrenceItemRow(){
+ const box=document.getElementById("rpcOccurrenceItems"),source=document.getElementById("rpcOccurrenceItemOptions");
+ if(!box||!source)return;
+ box.insertAdjacentHTML("beforeend",serviceOccurrenceItemRowHtml(source.innerHTML));
+}
+function removeServiceOccurrenceItemRow(btn){
+ const row=btn?.closest(".rpc-occ-item-row"),box=document.getElementById("rpcOccurrenceItems");
+ if(!row||!box)return;
+ if(box.querySelectorAll(".rpc-occ-item-row").length<=1){row.querySelector("select").value="";row.querySelector("input[name='linen_quantity']").value="1";const f=row.querySelector("input[type='file']");if(f)f.value="";const p=row.querySelector(".rpc-occ-photo-preview");if(p)p.innerHTML="";return}
+ row.remove();
+}
+function previewServiceOccurrencePhoto(input){
+ const row=input?.closest(".rpc-occ-item-row"),box=row?.querySelector(".rpc-occ-photo-preview");
+ if(!box)return;
+ box.innerHTML="";
+ Array.from(input.files||[]).slice(0,4).forEach(file=>{
+  if(!file.type.startsWith("image/"))return;
+  const url=URL.createObjectURL(file),img=document.createElement("img");
+  img.src=url;img.alt=file.name;img.onload=()=>URL.revokeObjectURL(url);box.appendChild(img);
+ });
+}
+function setServiceOccurrenceKind(btn,kind){
+ const form=btn?.closest("form");if(!form)return;
+ const hidden=form.querySelector("input[name='kind']");if(hidden)hidden.value=kind;
+ form.querySelectorAll(".rpc-occ-kind").forEach(x=>x.classList.toggle("active",x===btn));
+}
+function renderServiceOccurrenceForm(service,linenItems=[]){
  const allowed=["admin","supervisor"].includes(role())||(["employee","maintenance_technician"].includes(role())&&(service.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true));
  if(!allowed||service.status==="cancelled")return "";
- const opts=damagedItems.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code)+' · '+esc(x.name)+' · '+masterMoney(x.price||0)+'</option>').join("");
+ const opts=linenItems.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code)+' · '+esc(x.name)+'</option>').join("");
  const finished=["completed","approved","supervised"].includes(service.status);
- return '<div class="panel" style="margin-top:12px;border:1px solid #dfc79e;background:#fffaf1"><div class="panel-head"><div><h3>＋ Registar roupa danificada / ocorrência</h3><div class="muted">Disponível durante o serviço e também depois de finalizado. O registo fica no histórico sem reabrir nem alterar o estado do serviço.</div></div></div>'+
- (finished?'<div class="notice">Este serviço já foi finalizado. Pode registar agora uma ocorrência que ficou por comunicar.</div>':'')+
- '<form onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)"><div class="field"><label>Tipo de ocorrência</label><select name="kind" required><option value="Roupa danificada">Roupa danificada</option><option value="Roupa manchada">Roupa manchada</option><option value="Objeto danificado">Objeto / equipamento danificado</option><option value="Dano no imóvel">Dano no imóvel</option><option value="Falta de itens">Falta de itens / material</option><option value="Problema de limpeza">Problema encontrado na limpeza</option><option value="Outro">Outra ocorrência</option></select></div>'+
- '<div class="two"><div class="field"><label>Peça do catálogo de roupa danificada</label><select name="damaged_item_id"><option value="">— Não selecionar peça —</option>'+opts+'</select><small class="muted">Escolha a peça para guardar o código e o nome no registo.</small></div><div class="field"><label>Quantidade</label><input name="quantity" type="number" min="1" step="1" value="1"></div></div>'+
- '<div class="field"><label>Descrição / observações</label><textarea name="description" rows="3" maxlength="3000" placeholder="Indique manchas, danos, divisão, motivo ou informação que ficou por comunicar..."></textarea></div>'+
- '<div class="field"><label><input name="late_report" type="checkbox" value="true"> Registo posterior — ocorrência esquecida ou comunicada depois do serviço</label></div>'+
- '<div class="field"><label>Fotografias e vídeos (opcional)</label><input name="files" type="file" accept="image/*,video/*" multiple><small class="muted">Pode anexar várias fotografias ou vídeos como prova. Para um registo posterior, pode guardar sem anexos.</small></div>'+
- '<button class="btn gold" type="submit">Guardar ocorrência no serviço</button></form></div>';
+ return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Ocorrência de roupa</h3><div class="muted">Registe a falta ou o dano de roupa neste serviço.</div></div></div>'+
+ (finished?'<div class="notice">Serviço finalizado · pode comunicar uma ocorrência sem alterar o estado do serviço.</div>':'')+
+ '<form class="rpc-occ-form" onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)">'+
+ '<input type="hidden" name="kind" value="Roupa danificada / manchada"><div class="rpc-occ-kinds"><button type="button" class="rpc-occ-kind" onclick="setServiceOccurrenceKind(this,&#39;Sem roupa&#39;)">▱ <span>Sem roupa</span></button><button type="button" class="rpc-occ-kind active" onclick="setServiceOccurrenceKind(this,&#39;Roupa danificada / manchada&#39;)">♧ <span>Roupa danificada / manchada</span></button></div>'+
+ '<select id="rpcOccurrenceItemOptions" class="hidden"><option value="">— Selecionar peça do catálogo —</option>'+opts+'</select>'+
+ '<div class="rpc-occ-items-head"><b>Peças da ocorrência</b><span>Selecione uma ou mais peças</span></div><div id="rpcOccurrenceItems">'+serviceOccurrenceItemRowHtml(opts)+'</div>'+
+ '<button type="button" class="btn rpc-occ-add" onclick="addServiceOccurrenceItemRow()">＋ Adicionar outra peça</button>'+
+ '<div class="rpc-occ-footer"><button class="btn gold" type="submit">Guardar ocorrência no serviço</button></div></form></div>';
 }
 async function saveServiceOccurrence(event,serviceId,propertyId){
  event.preventDefault();
  if(demoMode){toast("Use a sessão de produção para guardar ocorrências.");return}
- const form=event.currentTarget,kind=form.elements.kind.value,notes=form.elements.description.value.trim(),files=Array.from(form.elements.files.files||[]),itemId=form.elements.damaged_item_id?.value||"",quantity=Math.max(1,parseInt(form.elements.quantity?.value||"1",10)||1),late=!!form.elements.late_report?.checked;
- if(!notes&&!itemId){toast("Selecione uma peça danificada ou descreva a ocorrência.");return}
+ const form=event.currentTarget,kind=form.elements.kind.value;
+ if(!["Sem roupa","Roupa danificada / manchada"].includes(kind)){toast("Selecione o tipo de ocorrência.");return}
  if(!["admin","supervisor"].includes(role())){
   const check=await sb.from("services").select("id,assigned_employee_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).maybeSingle();
   if(!check.data||!(check.data.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true)){toast("Sem permissão para registar ocorrência neste serviço.");return}
  }
- if(files.some(f=>(!f.type.startsWith("image/")&&!f.type.startsWith("video/"))||f.size>52428800)){toast("Use apenas fotografias ou vídeos até 50 MB cada.");return}
- let item=null;
- if(itemId){
-  const iq=await sb.from("service_catalog").select("id,code,name,price").eq("id",itemId).eq("company_id",currentProfile.company_id).eq("category","linen").maybeSingle();
-  if(iq.error||!iq.data){toast("Não foi possível localizar a peça no catálogo de roupa danificada.");return}
-  item=iq.data;
- }
+ const rows=Array.from(form.querySelectorAll(".rpc-occ-item-row")).map(row=>({
+  itemId:row.querySelector("select[name='linen_item_id']")?.value||"",
+  quantity:Math.max(1,parseInt(row.querySelector("input[name='linen_quantity']")?.value||"1",10)||1),
+  files:Array.from(row.querySelector("input[name='linen_photo']")?.files||[])
+ })).filter(x=>x.itemId);
+ if(!rows.length){toast("Selecione pelo menos uma peça do catálogo.");return}
+ const allFiles=rows.flatMap(x=>x.files);
+ if(allFiles.some(f=>!f.type.startsWith("image/")||f.size>52428800)){toast("Use apenas fotografias até 50 MB cada.");return}
+ const itemIds=[...new Set(rows.map(x=>x.itemId))];
+ const iq=await sb.from("service_catalog").select("id,code,name,price").eq("company_id",currentProfile.company_id).eq("category","linen").in("id",itemIds);
+ if(iq.error||!iq.data||iq.data.length!==itemIds.length){toast("Não foi possível localizar todas as peças no catálogo de roupa.");return}
+ const catalog=new Map(iq.data.map(x=>[x.id,x]));
+ const details=rows.map(x=>{const item=catalog.get(x.itemId);return {item,quantity:x.quantity,files:x.files}}).filter(x=>x.item);
+ const itemLine=details.map(x=>x.item.code+" — "+x.item.name+" × "+x.quantity).join("; ");
  const button=form.querySelector('button[type="submit"]');if(button){button.disabled=true;button.textContent="A guardar ocorrência…"}
  try{
-  const category=kind==="Problema de limpeza"?"cleaning":"damage";
-  const itemLine=item?("Peça: "+item.code+" — "+item.name+" · Quantidade: "+quantity+" · Valor unitário de catálogo: "+masterMoney(item.price||0)+". "):"";
-  const lateLine=late?"[REGISTO POSTERIOR / OCORRÊNCIA ESQUECIDA] ":"";
-  const fullDescription=(lateLine+kind+" — "+itemLine+notes).slice(0,3000);
-  const occurrence=await sb.from("occurrences").insert({company_id:currentProfile.company_id,property_id:propertyId,service_id:serviceId,created_by:currentUser.id,category,priority:"normal",description:fullDescription,status:"open",service_type:category==="cleaning"?"limpieza":"mantenimiento"}).select("id").single();
+  const fullDescription=(kind+" — Peças: "+itemLine).slice(0,3000);
+  const occurrence=await sb.from("occurrences").insert({company_id:currentProfile.company_id,property_id:propertyId,service_id:serviceId,created_by:currentUser.id,category:"damage",priority:"normal",description:fullDescription,status:"open",service_type:"limpieza"}).select("id").single();
   if(occurrence.error||!occurrence.data)throw new Error(occurrence.error?.message||"Não foi possível criar a ocorrência.");
   let saved=0;const failures=[];
-  for(const file of files){
-   const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,""),path=currentProfile.company_id+"/"+propertyId+"/"+currentUser.id+"/"+occurrence.data.id+"/"+crypto.randomUUID()+"."+ext;
-   const up=await sb.storage.from("property-media").upload(path,file,{upsert:false,contentType:file.type});
-   if(up.error){failures.push(file.name+": "+up.error.message);continue}
-   const ins=await sb.from("property_media").insert({company_id:currentProfile.company_id,property_id:propertyId,media_type:file.type.startsWith("video/")?"video":"image",title:("[OCORRÊNCIA] "+kind+" · "+(item?.code||"")+" "+notes).slice(0,1000),storage_path:path,file_name:file.name,mime_type:file.type,size_bytes:file.size,uploaded_by:currentUser.id,service_id:serviceId,occurrence_id:occurrence.data.id});
-   if(ins.error){await sb.storage.from("property-media").remove([path]);failures.push(file.name+": "+ins.error.message)}else saved++;
+  for(const entry of details){
+   for(const file of entry.files){
+    const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+    const path=currentProfile.company_id+"/"+propertyId+"/"+currentUser.id+"/"+occurrence.data.id+"/"+crypto.randomUUID()+"."+ext;
+    const up=await sb.storage.from("property-media").upload(path,file,{upsert:false,contentType:file.type});
+    if(up.error){failures.push(file.name+": "+up.error.message);continue}
+    const ins=await sb.from("property_media").insert({company_id:currentProfile.company_id,property_id:propertyId,media_type:"image",title:("[OCORRÊNCIA] "+kind+" · "+entry.item.code+" — "+entry.item.name+" × "+entry.quantity).slice(0,1000),storage_path:path,file_name:file.name,mime_type:file.type,size_bytes:file.size,uploaded_by:currentUser.id,service_id:serviceId,occurrence_id:occurrence.data.id});
+    if(ins.error){await sb.storage.from("property-media").remove([path]);failures.push(file.name+": "+ins.error.message)}else saved++;
+   }
   }
   const recipientsQ=await sb.from("profiles").select("id").eq("company_id",currentProfile.company_id).in("role",["admin","supervisor"]);
   const recipients=[...new Set((recipientsQ.data||[]).map(p=>p.id).filter(id=>id&&id!==currentUser.id))];
-  if(recipients.length)await sb.from("notifications").insert(recipients.map(recipient_id=>({company_id:currentProfile.company_id,recipient_id,title:late?"Ocorrência posterior registada":"Nova ocorrência no serviço",body:(item?item.code+" · "+item.name+" × "+quantity+" · ":"")+kind+" · "+(notes||"Registo de roupa danificada").slice(0,150),severity:"warning",related_object_type:"occurrence",related_object_id:occurrence.data.id})));
-  toast("Ocorrência guardada no histórico do serviço."+(saved?" "+saved+" ficheiro(s) anexado(s).":"")+(failures.length?" Falhas nos anexos: "+failures.join("; "):""));
+  if(recipients.length)await sb.from("notifications").insert(recipients.map(recipient_id=>({company_id:currentProfile.company_id,recipient_id,title:"Nova ocorrência de roupa no serviço",body:kind+" · "+itemLine.slice(0,120),severity:"warning",related_object_type:"occurrence",related_object_id:occurrence.data.id})));
+  toast("Ocorrência guardada no histórico do serviço."+(saved?" "+saved+" fotografia(s) anexada(s).":"")+(failures.length?" Falhas nos anexos: "+failures.join("; "):""));
   await viewService(serviceId);
  }catch(err){toast("Não foi possível guardar a ocorrência: "+(err?.message||String(err)))}
  finally{if(button&&button.isConnected){button.disabled=false;button.textContent="Guardar ocorrência no serviço"}}
@@ -4179,7 +4236,7 @@ async function viewService(id){
  
 const timerPanelHtml=await romanoRoleQuery(renderCleaningTimerPanel(x,id),"Carregamento do cronómetro do serviço");
 const occurrenceHistoryHtml=await romanoRoleQuery(renderServiceOccurrenceHistory(id),"Carregamento das ocorrências do serviço");
-const damagedLinenQ=await romanoRoleQuery(sb.from("service_catalog").select("id,code,name,price,active").eq("company_id",currentProfile.company_id).eq("category","linen").like("code","R.D %").eq("active",true).order("code"),"Carregamento do catálogo de roupa danificada");
+const damagedLinenQ=await romanoRoleQuery(sb.from("service_catalog").select("id,code,name,price,active").eq("company_id",currentProfile.company_id).eq("category","linen").eq("active",true).order("code"),"Carregamento do catálogo de roupa danificada");
 const damagedLinenItems=damagedLinenQ.data||[];
 const occurrenceFormHtml=renderServiceOccurrenceForm(x,damagedLinenItems);
 const approvalQ=await romanoRoleQuery(sb.from('service_client_approvals').select('approved_at,approved_by').eq('service_id',id).maybeSingle(),"Carregamento da aprovação do cliente"); const clientApprovalHtml=renderClientCleaningApproval(x,mediaData,approvalQ.data||null); const cleaningFlowHtml=renderCleaningFlow(x,checklist,mediaData); const maintenanceFlowHtml=renderMaintenanceEmployeeFlow(x,mediaData); const invoiceDocs=mediaData.filter(m=>m.media_type==="invoice_document");
