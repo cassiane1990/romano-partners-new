@@ -5332,15 +5332,16 @@ async function romanoCatalogManager(category){
  const packs=isLinen?rows.filter(x=>String(x.code||"").toUpperCase().startsWith("PACK-")):rows;
  const extras=isLinen?rows.filter(x=>String(x.code||"").toUpperCase().startsWith("PIECE-")):[];
  const otherRows=isLinen?rows.filter(x=>!String(x.code||"").toUpperCase().startsWith("PACK-")&&!String(x.code||"").toUpperCase().startsWith("PIECE-")):[];
- const renderRows=list=>list.length?'<table class="table"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th>Valor</th><th>IVA</th><th>Activo</th><th></th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.description||"")+'</div></td><td>'+esc(x.unit||"—")+'</td><td>'+(x.price==null||Number(x.price)===0?"—":masterMoney(x.price))+'</td><td>'+esc(x.tax_included?"Incluido":"No incluido")+'</td><td>'+esc(x.active?"Sí":"No")+'</td><td><button class="btn" onclick="romanoCatalogEdit('+JSON.stringify(x.id)+')">Editar</button> <button class="btn" onclick="romanoCatalogDelete('+JSON.stringify(x.id)+','+JSON.stringify(category)+')">Eliminar</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">No hay artículos registrados en esta sección.</div>';
+ const renderRows=list=>list.length?'<table class="table"><thead><tr><th>Código</th><th>Nombre</th><th>Unidad</th><th>Valor</th><th>IVA</th><th>Activo</th><th></th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b><div class="muted">'+esc(x.description||"")+'</div></td><td>'+esc(x.unit||"—")+'</td><td>'+(x.price==null||Number(x.price)===0?"—":masterMoney(x.price))+'</td><td>'+esc(x.tax_included?"Incluido":"No incluido")+'</td><td>'+esc(x.active?"Sí":"No")+'</td><td><button class="btn" type="button" onclick="romanoCatalogEdit(&quot;'+esc(x.id)+'&quot;,&quot;'+category+'&quot;)">Editar</button> <button class="btn" type="button" onclick="romanoCatalogDelete(&quot;'+esc(x.id)+'&quot;,&quot;'+category+'&quot;)">Eliminar</button></td></tr>').join("")+'</tbody></table>':'<div class="empty">No hay artículos registrados en esta sección.</div>';
  $("content").innerHTML='<div class="panel"><div class="panel-head"><div><h3>Catálogo · '+esc(title)+'</h3><div class="muted">'+(isLinen?'Packs completos e peças individuais. Para peças extra, use um código iniciado por PIECE-.':'Crea, edita, activa/desactiva y elimina los artículos que utiliza ROMANO PROPERTY CARE.')+'</div></div>'+(canWrite?'<button class="btn gold" onclick="romanoCatalogNew(&quot;'+category+'&quot;)">＋ Añadir</button>':'')+'</div>'+
  (isLinen?'<h3>Packs completos</h3>'+renderRows(packs)+'<h3 style="margin-top:22px">Ropa extra por unidad</h3>'+renderRows(extras)+(otherRows.length?'<h3 style="margin-top:22px">Otros artículos de ropa</h3>'+renderRows(otherRows):''):renderRows(rows))+'</div>';
 }
 async function romanoCatalogNew(category){romanoCatalogModal(category,null)}
-async function romanoCatalogEdit(id){
+async function romanoCatalogEdit(id,requestedCategory){
+ if(!canManage()){toast("Solo Admin/Supervisor puede editar artículos.");return}
  const r=await sb.from("service_catalog").select("id,category,code,name,description,unit,price,tax_included,active").eq("id",id).eq("company_id",currentProfile.company_id).single();
  if(r.error||!r.data){toast(r.error?.message||"Artículo no encontrado.");return}
- romanoCatalogModal(r.data.category,r.data);
+ romanoCatalogModal(requestedCategory||r.data.category,r.data);
 }
 function romanoCatalogModal(category,x){
  const edit=!!x, title=romanoCatalogCategoryLabel(category);
@@ -5380,7 +5381,7 @@ async function romanoCatalogDelete(id,category){
   const q=await sb.rpc("romano_catalog_manage",{p_action:"delete",p_id:id});
   if(q.error)throw q.error;
   if(!q.data?.id)throw new Error("Supabase no confirmó la eliminación.");
-  toast("Artículo eliminado correctamente");await romanoCatalogManager(q.data.category||category);
+  toast("Artículo eliminado correctamente");await romanoCatalogManager(category||q.data.category||"linen");
  }catch(e){toast("No se pudo eliminar: "+(e?.message||e?.details||String(e)))}
 }
 async function romanoStockManager(){
