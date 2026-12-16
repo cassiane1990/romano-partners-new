@@ -2834,7 +2834,10 @@ async function decideEmployeeScheduleRequest(id,approve){
 const pages={dashboard:["Dashboard 360",renderPremiumDashboard],packs_amenities:["Solicitar pack ropa",renderPacksAmenities],operations:["Centro operativo",renderLocationsMaster],services:["Servicios",renderServicesMaster],newservice:["Nuevo servicio",openNewServiceMenu],newservice_cleaning:["Crear servicio de limpieza",newServicePremium],newservice_maintenance:["Crear servicio de mantenimiento",newMaintenanceServicePremium],calendar:["Calendario",renderCalendar],change_requests:["Solicitudes de cambio de horario",renderServiceChangeRequests],schedule_requests:["Pedidos de alteração de escala",renderEmployeeScheduleRequests],emergency:["Emergencia 24H",renderEmergencyPremium],maintenance_catalog:["Catálogo de Mantenimiento",maintenance],maintenance:["Mantenimiento / Proyectos",renderMaintenancePremium],clients:["Clientes",renderClientsPremium],prepostos:["Prepostos / Representantes",renderPrepostosPremium],properties:["Propiedades / Apartamentos",renderPropertiesPremium],units:["Unidades / Áreas",renderUnitsPremium],employees:["Funcionarios",renderEmployeesPremium],teams:["Equipos / Plan mensul",renderTeamsPremium],journey:["Mi Jornada",renderJourneyMaster],my_schedule:["Minha escala mensual",renderMyMonthlySchedule],service_journey:["Jornada de servicios",renderServiceJourneyBoard],locations:["Geolocalización / Radar",renderLocationsMaster],materialsreq:["Solicitudes de materiales",renderMaterialsMaster],stock_inventory:["Stock de productos y materiales",renderStock],stock_catalog:["Catálogo de Materiales",()=>romanoCatalogManager("material")],linen_catalog:["Catálogo de Ropa y Precios",()=>romanoCatalogManager("linen")],linen_extra_catalog:["Ropa Extra por Unidad",()=>romanoCatalogManager("linen_extra")],linen_pack_extra_catalog:["Catálogo Pack de Ropa Extra",()=>romanoCatalogManager("linen_pack_extra")],linen_damaged_catalog:["Catálogo de Ropa Dañada",()=>romanoCatalogManager("linen_damaged")],laundry_catalog:["Catálogo de Lavandería",()=>romanoCatalogManager("laundry")],amenities_catalog:["Catálogo de Amenities",()=>romanoCatalogManager("amenities")],recurring:["Servicios recurrentes",renderRecurringPremium],cleaning_catalog:["Catálogo de Limpieza",renderCleaningCatalog],catalog:["Tipologías y Precios",renderCatalogMaster],quotes:["Presupuestos",renderQuotesPremium],profitability:["Rentabilidad por tipología",renderProfitabilityDashboard],finance:["Finanzas",renderFinancePremium],company_costs:["Custos da empresa",renderCompanyCostsPage],receipts:["Recibos / Comprobantes",renderReceiptsPremium],invoices:["Facturas",renderInvoicesPremium],documents:["Documentos / Contratos",renderDocumentsPremium],employee_documents:["Mis documentos",renderEmployeeDocumentsPage],service_history:["Histórico de servicios",renderServiceHistoryPremium],evidence_archive:["Arquivo de fotos, vídeos e incidências",renderEvidenceArchive],property_inspections:["Inspeção de apartamentos",renderPropertyInspections],chat:["Chat",renderChatPremium],notifications:["Notificaciones",renderNotificationsPremium],search:["Búsqueda global",renderSearchPremium],reports:["Informes",renderReportsPremium],sync:["Sincronización offline",renderSyncPremium],backup:["Backup / Recuperación",renderBackupPremium],ai:["ROMANO IA",renderAIMaster],audit:["Auditoría",renderAuditPremium],privacy:["Privacidad / RGPD",renderPrivacyPremium],security:["Seguridad / MFA",renderSecurity],profile:["Mi perfil",renderProfilePremium]};
 
 const ROMANO_PACK_PRICES={individual:18.84,double:20.41,single_beds:13.25,amenities:1.50};
-const ROMANO_PACK_PRICE_CODES={individual:"PACK-INDIVIDUAL",double:"PACK-DOUBLE",single_beds:"PACK-SINGLE-BEDS"};
+/* Os preços dos packs de cama vêm do catálogo Pack de Ropa Extra.
+   Os códigos antigos ficam como fallback apenas para instalações sem os novos códigos. */
+const ROMANO_PACK_PRICE_CODES={individual:"PACK_S001",double:"PACK_D001",single_beds:"PACK-SINGLE-BEDS"};
+const ROMANO_PACK_PRICE_FALLBACK_CODES={individual:"PACK-INDIVIDUAL",double:"PACK-DOUBLE",single_beds:"PACK-SINGLE-BEDS"};
 async function romanoLoadLinenCatalog(){
  if(!currentProfile?.company_id||demoMode)return window.__romanoLinenCatalog||[];
  const [q,extraQ]=await Promise.all([sb.from("service_catalog").select("code,name,price,tax_included,active").eq("company_id",currentProfile.company_id).eq("category","linen").eq("active",true).order("name").limit(500),sb.from("service_catalog").select("code,name,price,tax_included,active").eq("company_id",currentProfile.company_id).eq("category","linen_extra").eq("active",true).order("name").limit(300)]);
@@ -2842,10 +2845,25 @@ async function romanoLoadLinenCatalog(){
  const base=(q.data||[]).filter(x=>x.code).map(x=>{const code=String(x.code).trim().toUpperCase();return {...x,category:code.startsWith("R.D ")?"linen_damaged":(code.startsWith("UNIT_")||code.startsWith("PIECE-")?"linen_extra":"linen")}});
  window.__romanoLinenCatalog=[...base,...(extraQ.data||[]).filter(x=>x.code).map(x=>({...x,category:"linen_extra"}))].map(x=>({code:String(x.code).trim().toUpperCase(),name:x.name||x.code,price:x.price==null?null:Number(x.price),tax:x.tax_included===true,category:x.category}));
  const byCode=new Map(window.__romanoLinenCatalog.map(x=>[x.code,x]));
- Object.keys(ROMANO_PACK_PRICE_CODES).forEach(key=>{const row=byCode.get(ROMANO_PACK_PRICE_CODES[key]);if(row&&row.price!==null)ROMANO_PACK_PRICES[key]=row.price});
+ Object.keys(ROMANO_PACK_PRICE_CODES).forEach(key=>{
+  const preferred=byCode.get(ROMANO_PACK_PRICE_CODES[key]),legacy=byCode.get(ROMANO_PACK_PRICE_FALLBACK_CODES[key]);
+  const row=preferred&&preferred.price!==null?preferred:legacy;
+  if(row&&row.price!==null)ROMANO_PACK_PRICES[key]=Number(row.price);
+ });
+ window.__romanoLinenCatalog.forEach(x=>{
+  if(x.code==="PACK_S001")x.aliases=["SINGLE","INDIVIDUAL"];
+  if(x.code==="PACK_D001")x.aliases=["DOUBLE","CASAL"];
+  if(x.code==="PACK_K001")x.aliases=["KING"];
+ });
  return window.__romanoLinenCatalog;
 }
-function romanoLinenCatalogPrice(code,fallback){const row=(window.__romanoLinenCatalog||[]).find(x=>String(x.code||"").toUpperCase()===String(code||"").toUpperCase());return row&&row.price!==null?Number(row.price):fallback}
+function romanoLinenCatalogPrice(code,fallback){
+ const key=String(code||"").trim().toUpperCase(),aliases={SINGLE:["PACK_S001","PACK-INDIVIDUAL"],INDIVIDUAL:["PACK_S001","PACK-INDIVIDUAL"],KING:["PACK_K001","PACK_D001","PACK-DOUBLE"],DOUBLE:["PACK_D001","PACK-DOUBLE"]};
+ const catalog=window.__romanoLinenCatalog||[];
+ const codes=aliases[key]||[key];
+ for(const candidate of codes){const row=catalog.find(x=>String(x.code||"").toUpperCase()===candidate);if(row&&row.price!==null&&Number.isFinite(Number(row.price)))return Number(row.price)}
+ return fallback;
+}
 async function romanoLoadPackPrices(){await romanoLoadLinenCatalog();}
 const ROMANO_PACK_STATUSES={submitted:"Enviado",under_review:"En análisis",confirmed:"Confirmado",organizing:"En organización",ready:"Listo para entrega",delivered:"Entregado",rejected:"Rechazado"};
 function romanoPackMoney(n){return new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(Number(n)||0)}
