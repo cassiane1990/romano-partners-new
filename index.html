@@ -4154,12 +4154,12 @@ function updateServiceOccurrenceEstimate(form){
  if(count)count.textContent=selected+" peça(s) selecionada(s)";
 }
 function renderServiceOccurrenceForm(service,linenItems=[]){
- const allowed=["admin","supervisor"].includes(role())||(["employee","maintenance_technician"].includes(role())&&(service.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true));
- if(!allowed||service.status==="cancelled")return "";
- window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null&&Number(x.price)>0).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price),tax:x.tax_included===true,unit:x.unit||"unidad"}));
+ const allowed=["admin","supervisor"].includes(role())||(role()==="employee"&&(service.assigned_employee_id===currentUser.id||window.__romanoCleaningTeamMember===true));
  const finished=["completed","approved","supervised"].includes(service.status);
+ if(!allowed||!finished)return "";
+ window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null&&Number(x.price)>0).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price),tax:x.tax_included===true,unit:x.unit||"unidad"}));
  return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Registar roupa após a limpeza</h3><div class="muted">O valor é calculado automaticamente pelo preço e quantidade do catálogo.</div></div></div>'+
- (finished?'<div class="notice">Serviço finalizado · o acréscimo será somado ao valor do serviço e ao resumo financeiro.</div>':'')+
+ '<div class="notice">Serviço finalizado · o acréscimo será somado ao valor do serviço e ao resumo financeiro.</div>'+
  '<form class="rpc-occ-form" data-tax-rate="'+(service.tax_country==="PT"?23:21)+'" onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)">'+
  '<input type="hidden" name="kind" value="extra"><div class="rpc-occ-kinds"><button type="button" class="rpc-occ-kind active" onclick="setServiceOccurrenceKind(this,&#39;extra&#39;)">＋ <span>Roupa extra</span></button><button type="button" class="rpc-occ-kind" onclick="setServiceOccurrenceKind(this,&#39;damaged&#39;)">⚠ <span>Roupa danificada</span></button></div>'+
  '<div class="rpc-occ-items-head"><b>Peças e quantidades</b><span>Preço automático do catálogo</span></div><div id="rpcOccurrenceItems">'+serviceOccurrenceItemRowHtml("extra")+'</div>'+
