@@ -5325,7 +5325,7 @@ async function romanoCatalogManager(category){
  if(category==="linen_pack_extra"&&!demoMode&&canManage()){try{await romanoEnsureExtraLinenPackRows()}catch(e){console.warn("ROMANO: no se pudieron inicializar los packs extra:",e?.message||e)}}
  if(category==="linen_damaged"&&!demoMode&&canManage()){try{await romanoEnsureDamagedLinenRows()}catch(e){console.warn("ROMANO: no se pudo inicializar ropa dañada:",e?.message||e)}}
  const title=romanoCatalogCategoryLabel(category);
- const storageCategory=(category==="linen_extra"||category==="linen_pack_extra")?"linen":category;
+ const storageCategory=(category==="linen_extra"||category==="linen_pack_extra"||category==="linen_damaged")?"linen":category;
  const r=await sb.from("service_catalog").select("id,code,name,description,unit,price,tax_included,active,updated_at").eq("category",storageCategory).eq("company_id",currentProfile.company_id).order("name");
  if(r.error){$("content").innerHTML='<div class="panel"><div class="msg">'+esc(r.error.message)+'</div></div>';return}
  const allRows=r.data||[],rows=category==="linen_extra"?allRows.filter(x=>String(x.code||"").toUpperCase().startsWith("PIECE-")):category==="linen_pack_extra"?allRows.filter(x=>String(x.code||"").toUpperCase().startsWith("PACK-EXTRA-")):category==="linen_damaged"?allRows.filter(x=>String(x.code||"").toUpperCase().startsWith("R.D ")):allRows,canWrite=demoMode||canManage(),isLinen=category==="linen";
