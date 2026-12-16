@@ -5306,9 +5306,9 @@ async function romanoEnsureDamagedLinenRows(){
 }
 async function romanoEnsureExtraLinenPackRows(){
  const defaults=[
-  {code:"PACK-EXTRA-SINGLE",name:"Pack extra · cama individual",unit:"pack"},
-  {code:"PACK-EXTRA-DOUBLE",name:"Pack extra · cama casal",unit:"pack"},
-  {code:"PACK-EXTRA-KING",name:"Pack extra · cama King",unit:"pack"}
+  {code:"PACK_S001",name:"Pack extra · cama individual",unit:"pack"},
+  {code:"PACK_D001",name:"Pack extra · cama casal",unit:"pack"},
+  {code:"PACK_K001",name:"Pack extra · cama King",unit:"pack"}
  ];
  const q=await sb.from("service_catalog").select("code").eq("company_id",currentProfile.company_id).eq("category","linen").in("code",defaults.map(x=>x.code));
  if(q.error)throw q.error;
