@@ -7943,7 +7943,7 @@ function masterLinenRows(){
  const code=String($("mpCleaning")?.value||"");
  if(isAlehost){
   const count=code.startsWith("T3-")?3:code.startsWith("T2-")?2:code==="T1-1B"?1:0;
-  if(count)rows.push({category:"ropa",code:"KING",name:"Pack de roupa · IVA incluído",quantity:count,unit_price:ROMANO_PACK_PRICES.double,tax:true,detail:"Quantidade fixa por tipologia ALEHOST"});
+  if(count)rows.push({category:"ropa",code:"PACK_D001",name:"Pack extra · cama casal · IVA incluído",quantity:count,unit_price:romanoLinenCatalogPrice("DOUBLE",ROMANO_PACK_PRICES.double),tax:true,detail:"Precio sincronizado con Catálogo Pack de Ropa Extra · ALEHOST"});
  }else{
   const single=masterSelectedQty("LINEN_SINGLE"),king=masterSelectedQty("LINEN_KING");
   if(single)rows.push({category:"ropa",code:"SINGLE",name:"Pack cama individual 90×200",quantity:single,unit_price:romanoLinenCatalogPrice("SINGLE",15.57),tax:false});
