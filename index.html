@@ -5349,7 +5349,7 @@ function romanoCatalogModal(category,x){
  '<div class="two"><div class="field"><label>Código</label><input id="rcCode" value="'+esc(x?.code||"")+'" placeholder="Ej. LIN-001"></div><div class="field"><label>Unidad</label><input id="rcUnit" value="'+esc(x?.unit||"unidad")+'" placeholder="unidad, kg, kit..."></div></div>'+
  '<div class="field"><label>Nombre</label><input id="rcName" value="'+esc(x?.name||"")+'" required></div>'+
  '<div class="field"><label>Descripción</label><textarea id="rcDescription">'+esc(x?.description||"")+'</textarea></div>'+
- '<div class="two"><div class="field"><label>Valor (€)</label><input id="rcPrice" type="number" min="0" step="0.01" value="'+(x?.price==null?"":Number(x.price))+'"></div><div class="field"><label>IVA</label><select id="rcTax"><option value="false" '+(x?.tax_included?"":"selected")+'>No incluido</option><option value="true" '+(x?.tax_included?"selected":"")+
+ '<div class="two"><div class="field"><label>Valor (€)</label><input id="rcPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="'+(x?.price==null?"":String(x.price).replace(".",","))+'"></div><div class="field"><label>IVA</label><select id="rcTax"><option value="false" '+(x?.tax_included?"":"selected")+'>No incluido</option><option value="true" '+(x?.tax_included?"selected":"")+
  '>Incluido</option></select></div></div><div class="field"><label>Activo</label><select id="rcActive"><option value="true" '+(x?.active!==false?"selected":"")+'>Sí</option><option value="false" '+(x?.active===false?"selected":"")+'>No</option></select></div>'+
  '<button type="button" class="primary" onclick="romanoCatalogSave('+JSON.stringify(x?.id||null)+','+JSON.stringify(category)+')">Guardar</button>');
 }
@@ -5359,7 +5359,7 @@ async function romanoCatalogSave(id,category){
  if(!cleanCategory){toast("No se pudo identificar el catálogo.");return}
  if(!name){toast("Indique el nombre.");return}
  const code=$("rcCode")?.value.trim()||cleanCategory.slice(0,3).toUpperCase()+"-"+crypto.randomUUID().slice(0,8).toUpperCase();
- const rawPrice=String($("rcPrice")?.value??"").trim().replace(",",".");
+ const rawPrice=String($("rcPrice")?.value??"").trim().replace(/\s/g,"").replace(",",".");
  const parsedPrice=rawPrice===""?0:Number(rawPrice);
  if(!Number.isFinite(parsedPrice)||parsedPrice<0){toast("Indique un precio válido.");return}
  const args={p_action:id?"update":"insert",p_id:id||null,p_category:cleanCategory,p_code:code,p_name:name,p_description:$("rcDescription")?.value.trim()||null,p_unit:$("rcUnit")?.value.trim()||"unidad",p_price:parsedPrice,p_tax_included:$("rcTax")?.value==="true",p_active:$("rcActive")?.value==="true"};
