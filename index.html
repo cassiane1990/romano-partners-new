@@ -1815,7 +1815,7 @@ body:has(#app:not(.hidden)) #mfa{display:none!important;visibility:hidden!import
    <div class="romano-profile-grid">
     <button class="romano-profile-card" type="button" data-login-role="admin" aria-pressed="false"><span class="romano-profile-photo romano-photo-admin"><img class="romano-role-photo" src="/assets/role-admin.webp" alt="Administrador" loading="eager" decoding="async"></span><span class="romano-profile-medal">♙</span><strong>Administrador</strong><small>Gestão total da empresa, equipas, clientes, financeiro e contratos.</small><span class="romano-profile-arrow">→</span></button>
     <button class="romano-profile-card" type="button" data-login-role="supervisor" aria-pressed="false"><span class="romano-profile-photo romano-photo-supervisor"><img class="romano-role-photo" src="/assets/role-supervisor.webp" alt="Supervisor" loading="eager" decoding="async"></span><span class="romano-profile-medal">♜</span><strong>Supervisor</strong><small>Controlo operacional, equipas, qualidade e serviços em tempo real.</small><span class="romano-profile-arrow">→</span></button>
-    <button class="romano-profile-card" type="button" data-login-role="employee" aria-pressed="false"><span class="romano-profile-photo romano-photo-employee"><img class="romano-role-photo" src="/assets/role-employee.webp?v=20261217-2" alt="Funcionário" loading="eager" decoding="async" onerror="this.style.display='none';this.parentElement.style.backgroundImage='url(/assets/romano-login-sprite.webp)';this.parentElement.style.backgroundSize='600px 170px';this.parentElement.style.backgroundPosition='-400px center';this.parentElement.style.backgroundRepeat='no-repeat';"></span><span class="romano-profile-medal">♧</span><strong>Funcionário</strong><small>Serviços, agenda, ponto, folgas, checklists e comunicações.</small><span class="romano-profile-arrow">→</span></button>
+    <button class="romano-profile-card" type="button" data-login-role="employee" aria-pressed="false"><span class="romano-profile-photo romano-photo-employee"><img class="romano-role-photo" src="/assets/role-employee.webp?v=20261217-3" alt="Funcionário" loading="eager" decoding="async" onerror="this.style.display='none';this.parentElement.style.backgroundImage='url(/assets/romano-login-sprite.webp?v=20261217-3)';this.parentElement.style.backgroundSize='600px 170px';this.parentElement.style.backgroundPosition='-400px center';this.parentElement.style.backgroundRepeat='no-repeat';"></span><span class="romano-profile-medal">♧</span><strong>Funcionário</strong><small>Serviços, agenda, ponto, folgas, checklists e comunicações.</small><span class="romano-profile-arrow">→</span></button>
     <button class="romano-profile-card" type="button" data-login-role="client" aria-pressed="false"><span class="romano-profile-photo romano-photo-client"><img class="romano-role-photo" src="/assets/role-client.webp" alt="Cliente" loading="eager" decoding="async"></span><span class="romano-profile-medal">♙</span><strong>Cliente</strong><small>As suas propriedades, serviços, ocorrências, faturas e relatórios.</small><span class="romano-profile-arrow">→</span></button>
    </div>
    <div class="romano-entry-features"><div><b>♢</b><span>Segurança<br>Avançada</span></div><div><b>☁</b><span>Dados em<br>Tempo Real</span></div><div><b>▥</b><span>Gestão<br>Integrada</span></div><div><b>▦</b><span>Agenda<br>e Equipas</span></div><div><b>▤</b><span>Contratos<br>e Faturação</span></div><div><b>♧</b><span>Suporte<br>Dedicado</span></div></div>
@@ -7503,6 +7503,35 @@ function printMonthlyInvoiceSummary(){
   #login .romano-entry-brand{align-items:flex-start!important;overflow:visible!important}
   #login .romano-entry-brand-inner{margin:auto!important}
   #login .romano-entry-main{justify-content:center!important}
+}
+</style>
+
+<style id="romano-login-overflow-final-fix-2026-12-17">
+/* Final override for the approved role-first login: never clip the sign-in form. */
+#login.romano-entry{
+  display:block!important;height:auto!important;min-height:100svh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+}
+#login .romano-entry-shell{
+  height:auto!important;min-height:100svh!important;max-height:none!important;
+  overflow:visible!important;grid-template-rows:minmax(100svh,auto)!important;align-items:stretch!important;
+}
+#login .romano-entry-brand,#login .romano-entry-main{
+  height:auto!important;min-height:100svh!important;max-height:none!important;overflow:visible!important;
+}
+#login .romano-profile-photo{
+  position:relative!important;display:block!important;overflow:hidden!important;
+  aspect-ratio:580 / 640!important;height:auto!important;min-height:0!important;
+}
+#login .romano-profile-photo .romano-role-photo{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;object-position:center 22%!important;opacity:1!important;visibility:visible!important;
+}
+@media(min-width:721px){#login .romano-entry-shell{overflow:visible!important}}
+@media(max-width:720px){
+  #login.romano-entry{overflow-x:auto!important;overflow-y:auto!important}
+  #login .romano-entry-shell{min-height:100svh!important;overflow:visible!important}
 }
 </style>
 </body></html>');w.document.close();w.print();
