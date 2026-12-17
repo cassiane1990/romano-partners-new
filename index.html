@@ -6763,6 +6763,16 @@ function setRomanoLoginRole(role){
  ["email","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
  ["romanoLoginSubmit","passkeyLoginBtn","passkeyLoginFingerprint"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
  const email=document.getElementById("email");if(email)email.focus({preventScroll:true});
+ // If credentials were already accepted but the user chose the wrong card,
+ // retain the Supabase session and re-check when the correct profile is selected.
+ if(currentUser&&typeof enterAppFromSession==="function"){
+  sb.auth.getSession().then(({data,error})=>{
+   if(!error&&data?.session?.user?.id===currentUser.id){
+    __authReadyId=null;
+    enterAppFromSession(data.session);
+   }
+  }).catch(error=>console.warn("Could not resume profile selection:",error));
+ }
  return true;
 }
 
@@ -6788,7 +6798,7 @@ async function enterAppFromSession(session){
  if(!session?.user){currentUser=null;currentProfile=null;__authReadyId=null;showLogin();return}
  if(__authBusy||__authReadyId===session.user.id)return;
  __authBusy=true;currentUser=session.user;
- try{await profileLoad();const selected=window.__romanoSelectedLoginRole;const actual=String(currentProfile?.role||"").toLowerCase();const allowed=selected==="employee"?["employee","maintenance_technician"]:[selected];if(selected&&!allowed.includes(actual)){currentProfile=null;__authReadyId=null;await sb.auth.signOut();showLogin("Este utilizador não pertence ao perfil selecionado. Escolha o perfil correto e tente novamente.");return}if(!(await ensureMFA()))return;__authReadyId=currentUser.id;showApp()}
+ try{await profileLoad();const selected=window.__romanoSelectedLoginRole;const actual=String(currentProfile?.role||"").toLowerCase();const allowed=selected==="employee"?["employee","maintenance_technician"]:[selected];if(selected&&!allowed.includes(actual)){__authReadyId=null;const labels={admin:"Administrador",supervisor:"Supervisor",employee:"Funcionário",client:"Cliente"};const actualLabel={admin:"Administrador",supervisor:"Supervisor",employee:"Funcionário",maintenance_technician:"Funcionário",client:"Cliente"}[actual]||"outro perfil";showLogin("Esta conta pertence ao perfil "+actualLabel+". Selecione esse perfil para continuar. A sua sessão foi mantida.");return}if(!(await ensureMFA()))return;__authReadyId=currentUser.id;showApp()}
  catch(err){currentProfile=null;__authReadyId=null;showLogin("No se pudo completar el acceso: "+(err?.message||err))}
  finally{__authBusy=false}
 }
@@ -7398,15 +7408,15 @@ function printMonthlyInvoiceSummary(){
 
 
 
-<style id="romano-login-single-responsive-system-v1">
-/* One source of truth for login geometry across desktop, tablet and phone. */
+<style id="romano-login-single-responsive-system-v2">
+/* Login-only correction: compact 4-profile row; never touch application modules. */
 #login.romano-entry:not(.hidden){
  position:fixed!important;inset:0!important;z-index:9999!important;
  display:block!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;
  padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;
 }
 #login .romano-entry-shell{
- display:grid!important;grid-template-columns:minmax(0,30%) minmax(0,70%)!important;grid-template-rows:100%!important;
+ display:grid!important;grid-template-columns:minmax(0,32%) minmax(0,68%)!important;grid-template-rows:100%!important;
  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
  overflow:hidden!important;align-items:stretch!important;box-sizing:border-box!important;
 }
@@ -7415,76 +7425,77 @@ function printMonthlyInvoiceSummary(){
  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
  -webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;
 }
-#login .romano-entry-brand{
- display:flex!important;align-items:center!important;justify-content:center!important;
- padding:clamp(12px,2.2vh,26px) clamp(12px,2vw,28px)!important;
-}
-#login .romano-entry-brand-inner{width:100%!important;max-width:470px!important;margin:auto!important;flex:0 0 auto!important}
-#login .romano-entry-main{
- display:flex!important;flex-direction:column!important;justify-content:center!important;
- padding:clamp(16px,3vh,32px) clamp(12px,2vw,28px)!important;
-}
-#login .romano-entry-heading{flex:0 0 auto!important;margin:0 0 clamp(12px,2.5vh,24px)!important}
+#login .romano-entry-brand{display:flex!important;align-items:center!important;justify-content:center!important;padding:12px clamp(10px,1.8vw,24px)!important}
+#login .romano-entry-brand-inner{width:100%!important;max-width:430px!important;margin:auto!important;flex:0 0 auto!important}
+#login .romano-logo-real{display:block!important;width:clamp(90px,13vw,175px)!important;height:auto!important;max-height:clamp(82px,18vh,150px)!important;object-fit:contain!important;margin:0 auto 5px!important}
+#login .romano-app-title{font-size:clamp(14px,1.7vw,22px)!important;letter-spacing:clamp(1px,.35vw,3px)!important;margin:4px 0!important}
+#login .romano-entry-rule{margin:8px auto!important}
+#login .romano-entry-brand h2{font-size:clamp(16px,2vw,24px)!important;line-height:1.15!important;margin:0 0 6px!important}
+#login .romano-entry-brand p{font-size:clamp(10px,1.05vw,13px)!important;line-height:1.35!important;margin:0 auto 9px!important}
+#login .romano-selected-role{font-size:clamp(8px,.8vw,10px)!important;padding:6px 5px!important;margin:7px 0!important}
+#login .romano-entry-form .field{margin-top:8px!important}
+#login .romano-entry-form .field label{font-size:11px!important}
+#login .romano-entry-form input{min-height:38px!important;padding:8px!important;font-size:16px!important;box-sizing:border-box!important}
+#login .romano-entry-options{gap:6px!important;flex-wrap:wrap!important;font-size:10px!important}
+#login .romano-entry-submit{min-height:38px!important;height:auto!important;padding:8px!important}
+#login .romano-entry-divider{margin:8px 0!important}
+#login .romano-entry-biometrics{gap:6px!important}
+#login .romano-entry-biometrics button{min-height:34px!important;padding:6px!important;font-size:10px!important}
+#login .romano-entry-main{display:flex!important;flex-direction:column!important;justify-content:center!important;padding:clamp(10px,2vh,22px) clamp(10px,1.8vw,24px)!important}
+#login .romano-entry-heading{flex:0 0 auto!important;margin:0 0 clamp(10px,2vh,18px)!important}
+#login .romano-entry-heading h1{font-size:clamp(21px,2.7vw,36px)!important;line-height:1.08!important;margin:0 0 5px!important}
+#login .romano-entry-heading p{font-size:clamp(10px,1.1vw,14px)!important;line-height:1.3!important;margin:0!important}
 #login .romano-profile-grid{
  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
- gap:clamp(5px,.9vw,12px)!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;
+ gap:clamp(5px,.8vw,12px)!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;
 }
 #login button.romano-profile-card{
  position:relative!important;z-index:2!important;display:flex!important;flex-direction:column!important;align-items:center!important;
  width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
- padding:0 clamp(4px,.5vw,8px) 12px!important;overflow:visible!important;
+ padding:0 clamp(3px,.4vw,7px) 9px!important;overflow:hidden!important;
  pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important;
 }
 #login .romano-profile-photo{
- display:block!important;position:relative!important;width:calc(100% + clamp(8px,1vw,16px))!important;
- height:auto!important;aspect-ratio:580/640!important;max-width:none!important;margin:0!important;
- overflow:hidden!important;flex:0 0 auto!important;
+ display:block!important;position:relative!important;width:100%!important;height:clamp(86px,16vh,150px)!important;
+ aspect-ratio:auto!important;max-width:none!important;margin:0!important;overflow:hidden!important;flex:0 0 auto!important;
 }
 #login .romano-profile-photo .romano-role-photo{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 22%!important;pointer-events:none!important}
-#login .romano-profile-card strong{font-size:clamp(10px,1.05vw,16px)!important;line-height:1.2!important}
-#login .romano-profile-card small{font-size:clamp(8px,.8vw,12px)!important;line-height:1.25!important}
+#login .romano-profile-card strong{font-size:clamp(9px,1vw,15px)!important;line-height:1.2!important;margin:7px 2px 4px!important}
+#login .romano-profile-card small{font-size:clamp(7px,.75vw,11px)!important;line-height:1.25!important}
 #login .romano-profile-medal,#login .romano-profile-arrow{pointer-events:none!important}
 #login .romano-profile-card:focus-visible{outline:3px solid #a46c1e!important;outline-offset:3px!important}
 #login .romano-profile-photo.romano-photo-employee{
- background-image:url('/assets/romano-login-sprite.webp?v=20261217-6')!important;
- background-repeat:no-repeat!important;background-size:auto 200%!important;background-position:80% center!important;background-color:#e8d9c3!important;
+ background-image:url('/assets/romano-login-sprite.webp?v=20261217-7')!important;background-repeat:no-repeat!important;
+ background-size:auto 200%!important;background-position:80% center!important;background-color:#e8d9c3!important;
 }
-@media(max-width:720px){
- #login.romano-entry:not(.hidden){overflow:hidden!important}
- #login .romano-entry-shell{grid-template-columns:minmax(0,42%) minmax(0,58%)!important;grid-template-rows:100%!important}
- #login .romano-entry-brand{padding:8px clamp(6px,1.5vw,12px)!important;justify-content:center!important}
- #login .romano-entry-brand-inner{max-width:none!important}
- #login .romano-logo-real{width:min(100%,150px)!important;height:auto!important;max-height:100px!important;object-fit:contain!important}
- #login .romano-app-title{font-size:clamp(11px,3vw,17px)!important;letter-spacing:clamp(1px,.5vw,3px)!important;margin:4px 0!important}
- #login .romano-entry-rule{margin:8px 0!important}
- #login .romano-entry-brand h2{font-size:clamp(13px,3.2vw,20px)!important;line-height:1.15!important;margin:0 0 5px!important}
- #login .romano-entry-brand p{font-size:clamp(9px,2.2vw,12px)!important;line-height:1.3!important;margin:0 auto 8px!important}
- #login .romano-selected-role{font-size:clamp(7px,1.8vw,9px)!important;padding:5px 4px!important;margin-bottom:6px!important}
- #login .romano-entry-form .field{margin-top:7px!important}
- #login .romano-entry-form .field label{font-size:clamp(8px,1.8vw,11px)!important}
- #login .romano-entry-form input{min-height:34px!important;padding:6px!important;font-size:16px!important}
- #login .romano-entry-options{display:flex!important;flex-wrap:wrap!important;gap:4px!important;font-size:8px!important}
- #login .romano-entry-submit{min-height:34px!important;height:auto!important;padding:7px!important;font-size:11px!important}
- #login .romano-entry-divider{margin:7px 0!important}
- #login .romano-entry-biometrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
- #login .romano-entry-biometrics button{min-width:0!important;min-height:32px!important;padding:4px!important;font-size:8px!important}
- #login .romano-entry-main{justify-content:flex-start!important;padding:10px 6px!important}
- #login .romano-entry-heading{margin:0 0 8px!important}
- #login .romano-entry-heading h1{font-size:clamp(13px,3.6vw,22px)!important;line-height:1.1!important;margin-bottom:4px!important}
- #login .romano-entry-heading p{font-size:clamp(8px,2vw,11px)!important;line-height:1.2!important}
+@media(max-width:600px){
+ #login .romano-entry-shell{grid-template-columns:minmax(0,41%) minmax(0,59%)!important}
+ #login .romano-entry-brand{padding:7px 5px!important}
+ #login .romano-logo-real{width:min(100%,105px)!important;max-height:85px!important}
+ #login .romano-entry-brand h2{font-size:clamp(12px,3vw,17px)!important}
+ #login .romano-entry-brand p{font-size:9px!important}
+ #login .romano-entry-form .field{margin-top:6px!important}
+ #login .romano-entry-form input{min-height:34px!important}
+ #login .romano-entry-main{justify-content:flex-start!important;padding:8px 5px!important}
+ #login .romano-entry-heading{margin-bottom:7px!important}
+ #login .romano-entry-heading h1{font-size:clamp(13px,3.4vw,19px)!important}
+ #login .romano-entry-heading p{font-size:8px!important}
  #login .romano-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
- #login button.romano-profile-card{padding:0 3px 6px!important;border-radius:12px!important}
- #login .romano-profile-photo{width:100%!important;aspect-ratio:4/5!important;margin:0!important;border-radius:10px!important}
- #login .romano-profile-card strong{font-size:clamp(8px,2.3vw,12px)!important;margin:4px 0 2px!important}
- #login .romano-profile-card small{font-size:clamp(7px,1.8vw,9px)!important;line-height:1.15!important}
- #login .romano-profile-medal{width:25px!important;height:25px!important;margin-top:-12px!important}
+ #login button.romano-profile-card{padding:0 3px 6px!important}
+ #login .romano-profile-photo{height:clamp(66px,15vh,100px)!important}
+ #login .romano-profile-card strong{font-size:clamp(8px,2.2vw,11px)!important;margin:4px 1px 2px!important}
+ #login .romano-profile-card small{font-size:7px!important}
  #login .romano-entry-features,#login .romano-entry-footer{display:none!important}
 }
-@media(max-width:390px){
- #login .romano-entry-shell{grid-template-columns:minmax(0,41%) minmax(0,59%)!important}
- #login .romano-entry-brand{padding:6px 5px!important}
- #login .romano-entry-main{padding:8px 4px!important}
- #login .romano-profile-grid{gap:4px!important}
+@media(max-height:520px){
+ #login .romano-entry-brand{justify-content:flex-start!important}
+ #login .romano-logo-real{max-height:70px!important;width:90px!important}
+ #login .romano-entry-brand p{margin-bottom:5px!important}
+ #login .romano-entry-form .field{margin-top:5px!important}
+ #login .romano-entry-form input{min-height:32px!important}
+ #login .romano-entry-main{justify-content:flex-start!important;padding-top:8px!important;padding-bottom:8px!important}
+ #login .romano-entry-heading{margin-bottom:8px!important}
+ #login .romano-profile-photo{height:clamp(72px,19vh,110px)!important}
 }
 </style>
 </body></html>');w.document.close();w.print();
