@@ -7627,7 +7627,78 @@ async function shareInspectionWhatsApp(id){
  const grouped={};for(const item of visualItems)(grouped[item.group]||(grouped[item.group]=[])).push(item);
  const photoSections=Object.entries(grouped).map(([group,items])=>'<section class="evidence"><h2>'+htmlEsc(group)+'</h2><div class="gallery">'+items.map(i=>i.visual).join("")+'</div></section>').join("");
  const checklistHtml=Object.entries(checklist).map(([k,v])=>'<tr><td>'+htmlEsc(k)+'</td><td class="'+(v==="incidencia"?"issue":"")+'">'+htmlEsc(statusLabel[v]||v)+'</td></tr>').join("");
- const reportHtml='<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de inspeção · '+htmlEsc(p?.name||"Imóvel")+'</title><style>*{box-sizing:border-box}body{font:15px/1.5 Arial,sans-serif;color:#25231f;margin:0;background:#f6f3ed}.wrap{max-width:1000px;margin:auto;padding:28px}.head{background:#fff;padding:24px;border-top:5px solid #b49a67;border-radius:12px}.brand{font-size:24px;font-weight:800;letter-spacing:.06em}.sub{color:#78694f}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:20px}.meta div{background:#f7f3eb;padding:10px;border-radius:8px;overflow-wrap:anywhere}h1{font-size:24px;margin:12px 0}h2{font-size:19px;border-bottom:1px solid #d8c9ad;padding-bottom:8px;margin-top:28px}.actions{display:flex;gap:8px;margin:16px 0}.actions button{border:0;border-radius:8px;padding:12px 16px;background:#8a6b35;color:white;font-weight:700}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}figure,.media-file{margin:0;background:#fff;padding:10px;border-radius:10px;border:1px solid #e7dfd1;break-inside:avoid}figure img{width:100%;height:auto;max-height:520px;object-fit:contain;background:#f5f5f5}figcaption{padding:8px 2px;overflow-wrap:anywhere}.muted{color:#706d67;font-size:13px}table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:9px;border-bottom:1px solid #e6e0d5;vertical-align:top}.issue{color:#a64d14;font-weight:bold}.notes{white-space:pre-wrap;background:white;padding:14px;border-radius:8px}.footer{margin-top:30px;color:#777;font-size:12px}@media print{body{background:white}.wrap{max-width:none;padding:0}.actions{display:none}.head{border:1px solid #d8c9ad}.evidence{break-before:auto}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}figure img{max-height:360px}a{color:inherit;text-decoration:none}}@media(max-width:600px){.wrap{padding:12px}.gallery{grid-template-columns:1fr}}</style></head><body><main class="wrap"><header class="head"><div class="brand">ROMANO PARTNERS</div><div class="sub">RELATÓRIO VISUAL DE INSPEÇÃO</div><h1>'+htmlEsc(p?.name||"Apartamento")+'</h1><div class="meta"><div><b>Código</b><br>'+htmlEsc(p?.code||"—")+'</div><div><b>Cliente</b><br>'+htmlEsc(c?.name||"Cliente")+'</div><div><b>Endereço</b><br>'+htmlEsc([p?.address,p?.city,p?.country].filter(Boolean).join(", ")||"—")+'</div><div><b>Data</b><br>'+htmlEsc(date)+'</div><div><b>Responsável</b><br>'+htmlEsc(x.inspector_name||"—")+'</div><div><b>Estado</b><br>'+htmlEsc(x.status||"concluída")+'</div></div></header><div class="actions"><button onclick="window.print()">Imprimir / Guardar em PDF</button></div><section><h2>Fotografias e evidências ('+visualItems.length+')</h2>'+(photoSections||'<p>Não existem fotografias ou vídeos anexados a esta inspeção.</p>')+'</section><section><h2>Resultado da verificação</h2><table><thead><tr><th>Item verificado</th><th>Resultado</th></tr></thead><tbody>'+checklistHtml+'</tbody></table></section><section><h2>Observações</h2><div class="notes">'+htmlEsc(x.notes||"Sem observações")+'</div></section><p class="footer">Relatório gerado pela ROMANO PARTNERS. As fotografias estão agrupadas pelo item correspondente. Os vídeos originais encontram-se na pasta Fotografias_e_videos do ficheiro ZIP.</p></main></body></html>';
+ const reportHtml='<!doctype html><html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de inspeção · '+htmlEsc(p?.name||"Imóvel")+'</title><style>*{box-sizing:border-box}body{font:15px/1.5 Arial,sans-serif;color:#25231f;margin:0;background:#f6f3ed}.wrap{max-width:1000px;margin:auto;padding:28px}.head{background:#fff;padding:24px;border-top:5px solid #b49a67;border-radius:12px}.brand{font-size:24px;font-weight:800;letter-spacing:.06em}.sub{color:#78694f}.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:20px}.meta div{background:#f7f3eb;padding:10px;border-radius:8px;overflow-wrap:anywhere}h1{font-size:24px;margin:12px 0}h2{font-size:19px;border-bottom:1px solid #d8c9ad;padding-bottom:8px;margin-top:28px}.actions{display:flex;gap:8px;margin:16px 0}.actions button{border:0;border-radius:8px;padding:12px 16px;background:#8a6b35;color:white;font-weight:700}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}figure,.media-file{margin:0;background:#fff;padding:10px;border-radius:10px;border:1px solid #e7dfd1;break-inside:avoid}figure img{width:100%;height:auto;max-height:520px;object-fit:contain;background:#f5f5f5}figcaption{padding:8px 2px;overflow-wrap:anywhere}.muted{color:#706d67;font-size:13px}table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:9px;border-bottom:1px solid #e6e0d5;vertical-align:top}.issue{color:#a64d14;font-weight:bold}.notes{white-space:pre-wrap;background:white;padding:14px;border-radius:8px}.footer{margin-top:30px;color:#777;font-size:12px}@media print{body{background:white}.wrap{max-width:none;padding:0}.actions{display:none}.head{border:1px solid #d8c9ad}.evidence{break-before:auto}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}figure img{max-height:360px}a{color:inherit;text-decoration:none}}@media(max-width:600px){.wrap{padding:12px}.gallery{grid-template-columns:1fr}}
+/* MOBILE DASHBOARD REPAIR: natural content flow, no forced vertical gaps */
+@media(max-width:700px){
+ .rpc-home{width:100%;max-width:100%;min-width:0;margin:0 auto}
+ .rpc-home-top{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto auto!important;
+  align-content:start!important;
+  align-items:start!important;
+  justify-content:stretch!important;
+  gap:8px!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0 0 12px!important;
+  padding:0!important;
+ }
+ .rpc-home-welcome{display:contents!important;width:100%;min-width:0}
+ .rpc-home-welcome h1{
+  display:block!important;grid-column:1!important;grid-row:1!important;
+  order:initial!important;width:100%;margin:0!important;
+  font-size:clamp(23px,6vw,30px)!important;line-height:1.13!important;
+ }
+ .rpc-home-daily{
+  display:grid!important;grid-column:1!important;grid-row:2!important;
+  grid-template-columns:minmax(0,1fr) 62px!important;
+  align-items:center!important;gap:8px!important;
+  width:100%;max-width:100%;min-height:0!important;height:auto!important;
+  margin:0!important;padding:8px 10px!important;
+ }
+ .rpc-home-daily-copy{display:block!important;grid-column:1!important;grid-row:1!important;min-width:0}
+ .rpc-home-daily .rpc-home-verse-label{display:block!important;font-size:12px!important;line-height:1.2;margin:0 0 3px!important;padding:0!important;border:0!important}
+ .rpc-home-daily .rpc-home-verse-text{display:block!important;font-size:12px!important;line-height:1.25!important;overflow-wrap:anywhere}
+ .rpc-home-daily .rpc-home-verse-ref{font-size:9px!important;margin-top:3px!important}
+ .rpc-home-bible{display:block!important;grid-column:2!important;grid-row:1!important;width:62px!important;max-width:62px!important;justify-self:end!important;align-self:center!important}
+ .rpc-home-bible svg{width:100%!important;height:auto!important;max-height:44px!important}
+ .rpc-home-welcome>p{display:block!important;grid-column:1!important;grid-row:3!important;order:initial!important;margin:0!important;font-size:10px!important;line-height:1.3}
+ .rpc-home-meta{
+  display:grid!important;grid-column:1!important;grid-row:4!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:stretch!important;justify-content:stretch!important;
+  gap:7px!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+ }
+ .rpc-home-location{grid-column:1/-1!important;width:100%!important;min-width:0!important;padding:9px 10px!important;font-size:11px!important;overflow-wrap:anywhere}
+ .rpc-home-date{grid-column:1!important;width:100%!important;min-width:0!important;padding:8px 10px!important;font-size:10px!important}
+ .rpc-home-date strong{font-size:15px!important}
+ .rpc-home-language{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;width:100%!important;min-width:0!important;padding:6px 8px!important;border-radius:12px!important}
+ .rpc-home-language label{font-size:10px!important;white-space:nowrap}
+ .rpc-home-language select{min-width:0!important;max-width:100%!important;width:100%!important;font-size:13px!important;padding:7px 5px!important}
+ .rpc-home-meta>.rpc-notice-count{grid-column:1/-1!important;justify-self:start!important;min-height:28px}
+ .rpc-home-hero{width:100%;min-width:0;min-height:clamp(245px,68vw,330px)!important;height:auto!important;margin:0 0 12px!important;border-radius:18px!important}
+ .rpc-home-hero-copy{max-width:100%!important;padding:clamp(15px,4vw,22px)!important}
+ .rpc-home-brand{font-size:17px!important;letter-spacing:4px!important}
+ .rpc-home-eyebrow{font-size:7px!important;letter-spacing:1.5px!important;margin-top:15px!important}
+ .rpc-home-hero h2{font-size:clamp(22px,6vw,30px)!important;line-height:1.08!important;overflow-wrap:anywhere}
+ .rpc-home-hero p{font-size:11px!important;max-width:100%!important}
+ .rpc-home-current{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;min-width:0!important;width:calc(100% - 24px)!important;margin:10px 12px 12px!important;padding:9px 11px!important}
+ .rpc-home-actions,.rpc-home-grid,.rpc-home-kpis{min-width:0}
+}
+@media(max-width:380px){
+ .rpc-home-meta{grid-template-columns:minmax(0,1fr)!important}
+ .rpc-home-location,.rpc-home-date,.rpc-home-language,.rpc-home-meta>.rpc-notice-count{grid-column:1!important}
+ .rpc-home-language{justify-content:flex-start!important}
+ .rpc-home-language select{width:auto!important;flex:1}
+ .rpc-home-daily{grid-template-columns:minmax(0,1fr) 52px!important}
+ .rpc-home-bible{width:52px!important;max-width:52px!important}
+ .rpc-home-bible svg{max-height:38px!important}
+}
+
+</style></head><body><main class="wrap"><header class="head"><div class="brand">ROMANO PARTNERS</div><div class="sub">RELATÓRIO VISUAL DE INSPEÇÃO</div><h1>'+htmlEsc(p?.name||"Apartamento")+'</h1><div class="meta"><div><b>Código</b><br>'+htmlEsc(p?.code||"—")+'</div><div><b>Cliente</b><br>'+htmlEsc(c?.name||"Cliente")+'</div><div><b>Endereço</b><br>'+htmlEsc([p?.address,p?.city,p?.country].filter(Boolean).join(", ")||"—")+'</div><div><b>Data</b><br>'+htmlEsc(date)+'</div><div><b>Responsável</b><br>'+htmlEsc(x.inspector_name||"—")+'</div><div><b>Estado</b><br>'+htmlEsc(x.status||"concluída")+'</div></div></header><div class="actions"><button onclick="window.print()">Imprimir / Guardar em PDF</button></div><section><h2>Fotografias e evidências ('+visualItems.length+')</h2>'+(photoSections||'<p>Não existem fotografias ou vídeos anexados a esta inspeção.</p>')+'</section><section><h2>Resultado da verificação</h2><table><thead><tr><th>Item verificado</th><th>Resultado</th></tr></thead><tbody>'+checklistHtml+'</tbody></table></section><section><h2>Observações</h2><div class="notes">'+htmlEsc(x.notes||"Sem observações")+'</div></section><p class="footer">Relatório gerado pela ROMANO PARTNERS. As fotografias estão agrupadas pelo item correspondente. Os vídeos originais encontram-se na pasta Fotografias_e_videos do ficheiro ZIP.</p></main></body></html>';
  files.unshift({name:"00_ABRIR_RELATORIO_VISUAL.html",data:new TextEncoder().encode(reportHtml)});
  files.push({name:"Relatorio_inspecao.txt",data:new TextEncoder().encode(lines.join("\r\n"))});
  const crcTable=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let z=n;for(let k=0;k<8;k++)z=(z&1)?(0xedb88320^(z>>>1)):(z>>>1);t[n]=z>>>0}return t})();
