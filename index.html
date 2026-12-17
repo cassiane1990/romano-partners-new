@@ -6832,16 +6832,38 @@ async function openPage(key){if(currentProfile&&!romanoProfileCan(key)){toast("E
 // Profile-first login: the selected card is checked against the authenticated Supabase profile.
 window.__romanoSelectedLoginRole=null;
 function setRomanoLoginRole(role){
+ const valid=["admin","supervisor","employee","client"];
+ if(!valid.includes(role))return false;
  window.__romanoSelectedLoginRole=role;
  const labels={admin:"ADMINISTRADOR",supervisor:"SUPERVISOR",employee:"FUNCIONÁRIO",client:"CLIENTE"};
- document.querySelectorAll(".romano-profile-card").forEach(card=>card.setAttribute("aria-pressed",String(card.dataset.loginRole===role)));
+ document.querySelectorAll("#login [data-login-role]").forEach(card=>{
+  const selected=card.dataset.loginRole===role;
+  card.setAttribute("aria-pressed",String(selected));
+  card.classList.toggle("is-selected",selected);
+ });
  const label=document.getElementById("selectedRoleLabel");
- if(label)label.textContent="ACESSO SELECIONADO · "+(labels[role]||"");
+ if(label)label.textContent="ACESSO SELECIONADO · "+labels[role];
  ["email","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
  ["romanoLoginSubmit","passkeyLoginBtn","passkeyLoginFingerprint"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
  const email=document.getElementById("email");if(email)email.focus({preventScroll:true});
+ return true;
 }
-document.querySelectorAll(".romano-profile-card").forEach(card=>card.addEventListener("click",()=>setRomanoLoginRole(card.dataset.loginRole)));
+
+// Delegated profile selection: remains reliable if the login cards are re-rendered or nested content is clicked.
+document.addEventListener("click",event=>{
+ const card=event.target?.closest?.("#login [data-login-role]");
+ if(!card)return;
+ event.preventDefault();
+ event.stopPropagation();
+ setRomanoLoginRole(card.dataset.loginRole);
+},true);
+document.querySelectorAll("#login [data-login-role]").forEach(card=>{
+ card.setAttribute("role","button");
+ card.setAttribute("tabindex","0");
+ card.addEventListener("keydown",event=>{
+  if(event.key==="Enter"||event.key===" "){event.preventDefault();setRomanoLoginRole(card.dataset.loginRole)}
+ });
+});
 ["email","password","romanoLoginSubmit","passkeyLoginBtn","passkeyLoginFingerprint"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true;});
 document.getElementById("toggleLoginPassword")?.addEventListener("click",()=>{const p=document.getElementById("password");if(!p)return;p.type=p.type==="password"?"text":"password";});
 document.getElementById("passkeyLoginFingerprint")?.addEventListener("click",()=>document.getElementById("passkeyLoginBtn")?.click());
