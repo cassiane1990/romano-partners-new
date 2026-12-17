@@ -8598,7 +8598,7 @@ function masterLinenRows(){
  const code=String($("mpCleaning")?.value||"");
  if(isAlehost){
   const count=code.startsWith("T3-")?3:code.startsWith("T2-")?2:code==="T1-1B"?1:0;
-  if(count)rows.push({category:"ropa",code:"PACK_D001",name:"Pack extra · cama casal · IVA incluído",quantity:count,unit_price:romanoLinenCatalogPrice("DOUBLE",ROMANO_PACK_PRICES.double),tax:true,detail:"Precio sincronizado con Catálogo Pack de Ropa Extra · ALEHOST"});
+  if(count){const catalogPrice=romanoLinenCatalogPrice("DOUBLE",null);rows.push({category:"ropa",code:"PACK_D001",name:"Pack extra · cama casal · IVA incluído",quantity:count,unit_price:catalogPrice==null?0:catalogPrice,tax:true,invalid:catalogPrice==null,detail:catalogPrice==null?"Precio no encontrado en el catálogo · confirmar antes de cobrar":"Precio sincronizado con Catálogo Pack de Ropa Extra · ALEHOST"});}
  }else{
   const single=masterSelectedQty("LINEN_SINGLE"),king=masterSelectedQty("LINEN_KING");
   if(single)rows.push({category:"ropa",code:"SINGLE",name:"Pack cama individual 90×200",quantity:single,unit_price:romanoLinenCatalogPrice("SINGLE",15.57),tax:false});
@@ -8878,8 +8878,9 @@ async function masterUpdateDiscountSummary(){
  const specialAlehost=isAlehost&&/^T[1-3]-/.test(clean.opt?.code||"");
  if(specialAlehost){
   const active=__romanoServiceDiscountsEnabled&&clientDiscountsEnabled,discountGross=active?Math.floor(originalTotal*0.07*100)/100:0,finalTotal=Math.max(0,Math.round((originalTotal-discountGross)*100)/100),vatAfter=Math.max(0,Math.round((originalTax-(discountGross-Math.floor(discountGross/(1+vatRate)*100)/100))*100)/100),subAfter=Math.max(0,Math.round((finalTotal-vatAfter)*100)/100);
-  const code=clean.opt.code,base=Number(clean.price||0),linen=code.startsWith("T3-")?3:code.startsWith("T2-")?2:1;
-  const rows=[["Limpeza base · sem IVA",base],["IVA da limpeza ("+Math.round(vatRate*100)+"%)",base*vatRate],["Packs de roupa · "+linen+" × 20,41 € · IVA incluído",linen*20.41],["Amenities · 1 kit · IVA incluído",1.5],["Kit cozinha · 1 kit · IVA incluído",2.5],["Total antes do desconto · IVA incluído",originalTotal],["Desconto de 7% sobre o total com IVA",-discountGross],["Subtotal após desconto",subAfter],["IVA após desconto",vatAfter],["TOTAL FINAL COM IVA",finalTotal]];
+  const code=clean.opt.code,base=Number(clean.price||0),linenRows=items.filter(x=>String(x.category||"").toLowerCase()==="ropa").map(x=>{const quantity=Math.max(0,Number(x.quantity||0)),unit=Number(x.unit_price||0),gross=unit*quantity*(x.tax?1:1+vatRate);return[(x.name||"Pack de roupa")+" · "+quantity+" × "+masterMoney(unit)+" · "+(x.tax?"IVA incluído":"IVA acrescentado"),gross]});
+  if(!linenRows.length)linenRows.push(["Packs de roupa · sem artigos selecionados",0]);
+  const rows=[["Limpeza base · sem IVA",base],["IVA da limpeza ("+Math.round(vatRate*100)+"%)",base*vatRate],...linenRows,["Amenities · 1 kit · IVA incluído",1.5],["Kit cozinha · 1 kit · IVA incluído",2.5],["Total antes do desconto · IVA incluído",originalTotal],["Desconto de 7% sobre el total con IVA",-discountGross],["Subtotal após desconto",subAfter],["IVA após desconto",vatAfter],["TOTAL FINAL COM IVA",finalTotal]];
   box.innerHTML="<div class='panel-head'><h3>Valores separados · ALEHOST "+esc(code.slice(0,2))+"</h3><span class='pill'>"+(active?"Desconto de 7%":"Descontos desativados")+"</span></div>"+rows.map((x,i)=>"<div class='line-item'><span>"+(i===7?"<strong>"+x[0]+"</strong>":x[0])+"</span><b>"+(i===6?"− ":"")+masterMoney(Math.abs(x[1]))+"</b></div>").join("");
   return;
  }
