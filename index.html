@@ -1166,7 +1166,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
 @media(min-width:768px){
  #app .mobile-menu-toggle,#app .mobile-menu-backdrop{display:none!important}
 }
-<style id="romano-mobile-top-polish-2026-09-25">
+</style><style id="romano-mobile-top-polish-2026-09-25">
 @media(max-width:767px){
  #app .top{min-height:64px!important;height:auto!important;align-items:center!important;gap:8px!important}
  #app .top>div:first-child{min-width:0!important;flex:1!important}
@@ -1177,7 +1177,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
  #app .top #syncStatus,#app .top #installAppBtn,#app .top #refreshAppBtn{max-width:105px!important;padding:7px 8px!important;font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n #app .top #refreshAppBtn{max-width:42px!important;width:42px!important;padding:7px!important;font-size:0!important;overflow:visible!important}\n #app .top #refreshAppBtn::after{content:"↻";font-size:17px;line-height:1}
  #app .top #avatar{flex:0 0 34px!important;width:34px!important;height:34px!important}
 }
-</style></style><style id="romano-mobile-tablet-final-2026-09-25">
+</style><style id="romano-mobile-tablet-final-2026-09-25">
 /* FINAL RESPONSIVE RULE: phones + iPad/tablets use the same drawer pattern. Desktop keeps fixed sidebar. */
 @media(max-width:1100px){
  html,body{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important}
@@ -9363,4 +9363,34 @@ async function viewInvoice(id){
   window.__romanoImageObserver=observer;
  }
 })();
-</script></body></html>
+</script>
+<style id="romano-device-fit-final-2026-12-17">
+/* One fluid layout for phone, tablet and desktop; keep all existing modules. */
+html,body,#app{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#app .main,#app .content,#app .top{min-width:0;max-width:100%;box-sizing:border-box}
+#app img,#app video,#app canvas,#app svg{max-width:100%}
+@media(max-width:1100px){
+ #app .main{width:100%!important;margin-left:0!important}
+ #app .content{width:100%!important;overflow-x:hidden!important}
+ #app .mobile-menu-toggle{display:flex!important;position:fixed!important;left:max(10px,env(safe-area-inset-left))!important;top:max(10px,env(safe-area-inset-top))!important;z-index:100001!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;touch-action:manipulation!important;pointer-events:auto!important}
+ #app .side{width:min(320px,88vw)!important;height:100dvh!important;max-height:100dvh!important;padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
+ #app .top{padding-left:64px!important;padding-right:10px!important}
+}
+@media(max-width:767px){
+ #app .content,#app .dashboard-page .content{padding:12px 10px max(24px,env(safe-area-inset-bottom))!important}
+ #app .rpc-home{width:100%!important;max-width:100%!important;min-width:0!important}
+ #app .rpc-home-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ #app .rpc-home-location,#app .rpc-home-date,#app .rpc-home-language{min-width:0!important;max-width:100%!important}
+ #app .rpc-home-language select{min-width:0!important;max-width:100%!important;width:100%!important}
+ #app .rpc-home-hero{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+ #app .rpc-home-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #app .rpc-home-action{min-width:0!important;width:100%!important;min-height:88px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ #app .rpc-home-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:380px){
+ #app .rpc-home-meta{grid-template-columns:minmax(0,1fr)!important}
+ #app .rpc-home-location,#app .rpc-home-date,#app .rpc-home-language{grid-column:1!important}
+ #app .rpc-home-actions{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+</body></html>
