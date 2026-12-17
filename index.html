@@ -6419,9 +6419,10 @@ function showRomanoUpdateNotice(){
  if(!box){
   box=document.createElement("div");box.id="romanoUpdateNotice";
   box.style.cssText="position:fixed;z-index:20000;left:50%;bottom:22px;transform:translateX(-50%);width:min(560px,calc(100vw - 28px));padding:14px 16px;border:1px solid #c69a4a;border-radius:16px;background:#fffaf0;color:#29251f;box-shadow:0 12px 40px rgba(0,0,0,.24);display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 14px system-ui,sans-serif";
-  box.innerHTML='<span>↻ Há uma nova atualização do ROMANO PARTNERS disponível.</span><button type="button" id="romanoUpdateNow" style="border:0;border-radius:10px;padding:10px 14px;background:#a77b32;color:white;font-weight:800;white-space:nowrap;cursor:pointer">ATUALIZAR AGORA</button>';
+  box.innerHTML='<span style="flex:1;min-width:0">↻ Há uma nova atualização do ROMANO PARTNERS disponível.</span><div style="display:flex;gap:8px;flex-shrink:0"><button type="button" id="romanoUpdateLater" style="border:1px solid #c9b48e;border-radius:10px;padding:10px 12px;background:#fff;color:#6b5636;font-weight:800;white-space:nowrap;cursor:pointer">DEPOIS</button><button type="button" id="romanoUpdateNow" style="border:0;border-radius:10px;padding:10px 14px;background:#a77b32;color:white;font-weight:800;white-space:nowrap;cursor:pointer">ATUALIZAR AGORA</button></div>';
   document.body.appendChild(box);
   box.querySelector("#romanoUpdateNow").addEventListener("click",()=>refreshRomanoApp());
+  box.querySelector("#romanoUpdateLater").addEventListener("click",()=>{try{sessionStorage.setItem("romanoUpdateLater",String(window.__romanoAvailableBuild||""));}catch(e){}hideRomanoUpdateNotice();});
  }
  box.style.display="flex";
  const b=$("refreshAppBtn");if(b){b.title="Nova versão disponível. Clique para atualizar.";b.textContent="↻ Atualização";}
@@ -6437,12 +6438,15 @@ async function checkRomanoProductionUpdate(){
   const revision=String(data?.build||"");
   if(!revision)return;
   if(__romanoPageETag===null){__romanoPageETag=revision;return}
+  window.__romanoAvailableBuild=revision;
+  let postponed="";
+  try{postponed=sessionStorage.getItem("romanoUpdateLater")||""}catch(e){}
   if(revision!==__romanoPageETag){
-   // Show a clear in-app update action; never interrupt an open form or unsaved work.
+   // Show the update action only; the user decides when to reload.
    window.__romanoUpdatePending=true;
-   showRomanoUpdateNotice();
-   /* User updates only after pressing the update button. */
+   if(postponed!==revision)showRomanoUpdateNotice();else hideRomanoUpdateNotice();
   }else{
+   window.__romanoUpdatePending=false;
    hideRomanoUpdateNotice();
   }
  }catch(e){console.warn("ROMANO update check:",e)}finally{__romanoUpdateCheckBusy=false}
@@ -6456,11 +6460,8 @@ document.addEventListener("visibilitychange",()=>{
 },{passive:true});
 window.addEventListener("focus",()=>{checkRomanoProductionUpdate()},{passive:true});
 window.addEventListener("pageshow",()=>{registerRomanoServiceWorker().catch(()=>{});checkRomanoProductionUpdate()},{passive:true});
-function scheduleRomanoSWUpdates(){
- if(__romanoSWUpdateTimer)clearInterval(__romanoSWUpdateTimer);
- __romanoSWUpdateTimer=setInterval(()=>{registerRomanoServiceWorker().catch(()=>{});checkRomanoProductionUpdate()},120000);
-}
-scheduleRomanoSWUpdates();
+// Sem polling periódico: a versão é verificada ao abrir/voltar ao app e quando o Service Worker deteta uma versão nova.
+if(__romanoSWUpdateTimer){clearInterval(__romanoSWUpdateTimer);__romanoSWUpdateTimer=null;}
 async function testBackgroundNotification(){
  const reg=window.__romanoSW||await registerRomanoServiceWorker();
  if(!reg){toast("Service Worker no disponible.");return}
