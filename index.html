@@ -9400,5 +9400,15 @@ html,body,#app{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
  #app .rpc-home-location,#app .rpc-home-date,#app .rpc-home-language{grid-column:1!important}
  #app .rpc-home-actions{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* iOS installed PWA: reserve system safe areas that Safari chrome normally provides. */
+@media (display-mode:standalone){
+ html,body{min-height:100%;height:auto;overflow-x:hidden}
+ body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ #app{min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-top:0}
+ #app .top{padding-top:max(14px,env(safe-area-inset-top) + 8px)!important}
+ #app .content,#app .dashboard-page .content{padding-top:max(20px,env(safe-area-inset-top) + 12px)!important;padding-bottom:max(30px,env(safe-area-inset-bottom) + 18px)!important;scroll-padding-top:env(safe-area-inset-top)}
+ #app .modal{padding-top:max(14px,env(safe-area-inset-top))!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}
+}
 </style>
 </body></html>
