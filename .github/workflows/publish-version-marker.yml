@@ -41,5 +41,5 @@ jobs:
             echo "Version marker already current."
             exit 0
           fi
-          git commit -m "chore: publish app version marker [skip ci]"
+          git commit -m "chore: publish app version marker"
           git push
