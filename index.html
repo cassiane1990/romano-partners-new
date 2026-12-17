@@ -3491,7 +3491,8 @@ function initRomanoPullToRefresh(){
 
 async function profileLoad(){
  const {data,error}=await sb.from("profiles").select("id,company_id,full_name,email,avatar_url,role,active").eq("id",currentUser.id).maybeSingle();
- if(error||!data)throw error||new Error("Perfil no encontrado.");
+ if(error||!data)throw error||new Error("Perfil no encontrado. Contacte o administrador da ROMANO PROPERTY CARE.");
+ if(data.active===false)throw new Error("Esta conta está inativa. Contacte o administrador da ROMANO PROPERTY CARE.");
  currentProfile=data;
  currentProfile.employee_function_title="";
  if(["employee","maintenance_technician"].includes(data.role)){const ep=await sb.from("employee_profiles").select("function_title").eq("profile_id",currentUser.id).eq("company_id",data.company_id).maybeSingle();currentProfile.employee_function_title=ep.data?.function_title||"";}
@@ -6762,7 +6763,7 @@ function setRomanoLoginRole(role){
  if(label)label.textContent="ACESSO SELECIONADO · "+labels[role];
  ["email","password"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
  ["romanoLoginSubmit","passkeyLoginBtn","passkeyLoginFingerprint"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=false;});
- const email=document.getElementById("email");if(email)email.focus({preventScroll:true});
+ // Do not move focus or scroll the page when choosing a profile.
  // If credentials were already accepted but the user chose the wrong card,
  // retain the Supabase session and re-check when the correct profile is selected.
  if(currentUser&&typeof enterAppFromSession==="function"){
@@ -6789,7 +6790,7 @@ document.querySelectorAll("#login button[data-login-role]").forEach(card=>{
   if(event.key==="Enter"||event.key===" "){event.preventDefault();setRomanoLoginRole(card.dataset.loginRole)}
  });
 });
-["email","password","romanoLoginSubmit","passkeyLoginBtn","passkeyLoginFingerprint"].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true;});
+// Login controls remain available even before a profile card is selected.
 document.getElementById("toggleLoginPassword")?.addEventListener("click",()=>{const p=document.getElementById("password");if(!p)return;p.type=p.type==="password"?"text":"password";});
 document.getElementById("passkeyLoginFingerprint")?.addEventListener("click",()=>document.getElementById("passkeyLoginBtn")?.click());
 
@@ -6798,11 +6799,44 @@ async function enterAppFromSession(session){
  if(!session?.user){currentUser=null;currentProfile=null;__authReadyId=null;showLogin();return}
  if(__authBusy||__authReadyId===session.user.id)return;
  __authBusy=true;currentUser=session.user;
- try{await profileLoad();const selected=window.__romanoSelectedLoginRole;const actual=String(currentProfile?.role||"").toLowerCase();const allowed=selected==="employee"?["employee","maintenance_technician"]:[selected];if(selected&&!allowed.includes(actual)){__authReadyId=null;const labels={admin:"Administrador",supervisor:"Supervisor",employee:"Funcionário",client:"Cliente"};const actualLabel={admin:"Administrador",supervisor:"Supervisor",employee:"Funcionário",maintenance_technician:"Funcionário",client:"Cliente"}[actual]||"outro perfil";showLogin("Esta conta pertence ao perfil "+actualLabel+". Selecione esse perfil para continuar. A sua sessão foi mantida.");return}if(!(await ensureMFA()))return;__authReadyId=currentUser.id;showApp()}
+ try{
+  await profileLoad();
+  let selected=window.__romanoSelectedLoginRole;
+  const actual=String(currentProfile?.role||"").toLowerCase();
+  if(!selected){
+   selected=actual==="maintenance_technician"?"employee":actual;
+   if(["admin","supervisor","employee","client"].includes(selected))window.__romanoSelectedLoginRole=selected;
+  }
+  const allowed=selected==="employee"?["employee","maintenance_technician"]:[selected];
+  if(selected&&!allowed.includes(actual)){
+   __authReadyId=null;
+   const actualLabel={admin:"Administrador",supervisor:"Supervisor",employee:"Funcionário",maintenance_technician:"Funcionário",client:"Cliente"}[actual]||"outro perfil";
+   showLogin("Esta conta pertence ao perfil "+actualLabel+". A sessão foi mantida; selecione o perfil correto.");
+   return;
+  }
+  if(!(await ensureMFA()))return;
+  __authReadyId=currentUser.id;
+  showApp();
+ }
  catch(err){currentProfile=null;__authReadyId=null;showLogin("No se pudo completar el acceso: "+(err?.message||err))}
  finally{__authBusy=false}
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginMsg").classList.add("hidden");const r=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(r.error){$("loginMsg").textContent=r.error.message;$("loginMsg").classList.remove("hidden");return}await enterAppFromSession(r.data.session)});
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const box=$("loginMsg"),button=$("romanoLoginSubmit");
+ box.classList.add("hidden");
+ if(button){button.disabled=true;button.textContent="A verificar acesso…";}
+ try{
+  const r=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  if(r.error)throw r.error;
+  await enterAppFromSession(r.data.session);
+ }catch(error){
+  box.textContent=error?.message||"Não foi possível entrar. Verifique a ligação e tente novamente.";
+  box.classList.remove("hidden");
+ }finally{
+  if(button){button.disabled=false;button.textContent="↪ Entrar";}
+ }
+});
 async function signInRomanoWithPasskey(){const box=$("loginMsg");box.classList.add("hidden");if(!window.PublicKeyCredential||!navigator.credentials){box.textContent="Este navegador/dispositivo não suporta passkeys. Entre com email e palavra-passe.";box.classList.remove("hidden");return}const btn=$("passkeyLoginBtn");btn.disabled=true;btn.textContent="A aguardar autenticação biométrica…";try{const r=await sb.auth.signInWithPasskey();if(r.error)throw r.error;await enterAppFromSession(r.data.session)}catch(e){box.textContent=(e?.message||"Não foi possível entrar com biometria.")+(String(e?.message||"").includes("passkey_disabled")?" Ative Passkeys nas definições de Authentication do Supabase.":"");box.classList.remove("hidden")}finally{btn.disabled=false;btn.textContent="🔐 Entrar com Face ID / impressão digital"}}
 $("passkeyLoginBtn").addEventListener("click",signInRomanoWithPasskey);
 async function registerRomanoPasskey(){if(!window.PublicKeyCredential||!navigator.credentials){toast("Este navegador/dispositivo não suporta passkeys.");return}try{const r=await sb.auth.registerPasskey();if(r.error)throw r.error;toast("Biometria registada com sucesso neste dispositivo.");await renderSecurity()}catch(e){toast("Não foi possível ativar a biometria: "+(e?.message||e))}}
@@ -7497,6 +7531,12 @@ function printMonthlyInvoiceSummary(){
  #login .romano-entry-heading{margin-bottom:8px!important}
  #login .romano-profile-photo{height:clamp(72px,19vh,110px)!important}
 }
+</style>
+
+<style id="romano-login-auth-unblock-profile-autodetect-2026-12-17">
+#login #email,#login #password,#login #romanoLoginSubmit,#login #passkeyLoginBtn,#login #passkeyLoginFingerprint{pointer-events:auto!important;opacity:1!important}
+#login .romano-profile-card{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}
+#login .romano-entry-form button:disabled{opacity:.72}
 </style>
 </body></html>');w.document.close();w.print();
 }
