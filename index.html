@@ -4048,12 +4048,14 @@ async function requestCleaningSupervision(serviceId){
  try{
   if(role()!=="employee"){serviceActionError("Solo un funcionario de limpieza asignado al servicio puede solicitar la supervisión.");return}
   clearServiceActionError();
-  const current=await sb.from("services").select("id,code,service_type,property_id,client_id,status,company_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
+  const [current,media]=await Promise.all([
+   sb.from("services").select("id,code,service_type,property_id,client_id,status,company_id").eq("id",serviceId).eq("company_id",currentProfile.company_id).single(),
+   sb.from("service_media").select("id").eq("service_id",serviceId).in("media_type",["photo","image","video"]).limit(5)
+  ]);
   if(current.error)throw current.error;
+  if(media.error)throw media.error;
   if(current.data.status==="supervision_pending"){toast("✓ A solicitação já está na fila de Supervisão.");await viewService(serviceId);return}
   if(!["in_progress","paused"].includes(current.data.status)){serviceActionError("Primeiro deve iniciar o serviço. Estado atual: "+(statusNames[current.data.status]||current.data.status)+".");return}
-  const media=await sb.from("service_media").select("id").eq("service_id",serviceId).in("media_type",["photo","image","video"]).limit(5);
-  if(media.error)throw media.error;
   if((media.data||[]).length<5){serviceActionError("Adicione pelo menos 5 fotos ou vídeos antes de solicitar a supervisão.");return}
   const sent=await sb.rpc("request_cleaning_supervision",{p_service_id:serviceId});if(sent.error)throw sent.error;
   const verify=await sb.from("services").select("status").eq("id",serviceId).eq("company_id",currentProfile.company_id).single();
@@ -8808,16 +8810,22 @@ async function saveMaintenanceService(){
   : await sb.from("services").insert(payload).select("id").single();
  if(created.error){toast("No se pudo crear el servicio de mantenimiento: "+created.error.message);return}
  const invoiceFiles=Array.from($("msInvoiceFiles")?.files||[]);let invoiceSaved=0,invoiceErrors=[];
- for(const file of invoiceFiles){
-  if(file.size>50*1024*1024){invoiceErrors.push(file.name+" (máximo 50 MB)");continue}
-  const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const path=currentProfile.company_id+"/"+created.data.id+"/"+crypto.randomUUID()+"."+ext;
-  const up=await sb.storage.from("service-media").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});
-  if(up.error){invoiceErrors.push(file.name+": "+up.error.message);continue}
-  const ins=await sb.from("service_media").insert({company_id:currentProfile.company_id,service_id:created.data.id,uploaded_by:currentUser.id,media_type:"invoice_document",storage_path:path,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size});
-  if(ins.error){await sb.storage.from("service-media").remove([path]);invoiceErrors.push(file.name+": "+ins.error.message);continue}
-  invoiceSaved++;
- }
+ const invoiceQueue=invoiceFiles.filter(file=>file.size<=50*1024*1024);
+ invoiceFiles.filter(file=>file.size>50*1024*1024).forEach(file=>invoiceErrors.push(file.name+" (máximo 50 MB)"));
+ let invoiceIndex=0;
+ const uploadInvoiceWorker=async()=>{
+  while(invoiceIndex<invoiceQueue.length){
+   const file=invoiceQueue[invoiceIndex++];
+   const ext=(file.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+   const path=currentProfile.company_id+"/"+created.data.id+"/"+crypto.randomUUID()+"."+ext;
+   const up=await sb.storage.from("service-media").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});
+   if(up.error){invoiceErrors.push(file.name+": "+up.error.message);continue}
+   const ins=await sb.from("service_media").insert({company_id:currentProfile.company_id,service_id:created.data.id,uploaded_by:currentUser.id,media_type:"invoice_document",storage_path:path,file_name:file.name,mime_type:file.type||"application/octet-stream",size_bytes:file.size});
+   if(ins.error){await sb.storage.from("service-media").remove([path]);invoiceErrors.push(file.name+": "+ins.error.message);continue}
+   invoiceSaved++;
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(3,invoiceQueue.length)},()=>uploadInvoiceWorker()));
  await sb.from("service_events").insert({company_id:currentProfile.company_id,service_id:created.data.id,actor_id:currentUser.id,event_type:"requested",metadata:{service_kind:"maintenance",pricing_source:"maintenance_catalog_hourly",catalog_service_id:catalogSel.value}});
  if(employeeId&&internal&&!["employee","maintenance_technician"].includes(role())){
    const asg=await sb.rpc("assign_service_employee",{p_service_id:created.data.id,p_employee_id:employeeId,p_force:false});
