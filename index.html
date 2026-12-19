@@ -4418,7 +4418,7 @@ function renderServiceOccurrenceForm(service,linenItems=[]){
  const currentRole=role(),cleaning=isCleaningServiceType(service.service_type);
  // A ficha já passou pela autorização do RPC de acesso ao serviço; membros da equipa
  // podem registar roupa danificada mesmo quando não são o responsável individual.
- const allowed=["admin","supervisor"].includes(currentRole)||(currentRole==="employee"&&cleaning);
+ const allowed=["admin","supervisor","employee"].includes(currentRole);
  const allowedStatuses=["scheduled","on_the_way","in_progress","paused","supervision_pending","completed","approved","supervised"];
  // Funcionários com acesso à ficha do serviço podem registar ocorrências durante o ciclo operacional; não bloquear por estados de atribuição/aceitação.
  const statusAllowed=currentRole==="employee"?!["cancelled","rejected"].includes(String(service.status||"").toLowerCase()):allowedStatuses.includes(service.status);
