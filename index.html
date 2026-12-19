@@ -4493,6 +4493,33 @@ async function saveServiceOccurrence(event,serviceId,propertyId){
  }catch(err){toast("Não foi possível guardar a ocorrência: "+(err?.message||String(err)))}
  finally{if(button&&button.isConnected){button.disabled=false;button.textContent="Guardar e atualizar valor do serviço"}}
 }
+function startServiceCollaborationRealtime(serviceId){
+ if(!sb?.channel||!serviceId||demoMode)return;
+ if(window.__romanoServiceCollabId===serviceId&&window.__romanoServiceCollabChannel)return;
+ if(window.__romanoServiceCollabChannel){try{sb.removeChannel(window.__romanoServiceCollabChannel)}catch(e){}}
+ window.__romanoServiceCollabId=serviceId;
+ let refreshTimer=null;
+ const refresh=payload=>{
+  const row=payload?.new||{};
+  const actor=row.created_by||row.uploaded_by||row.actor_id||row.started_by||row.updated_by;
+  if(actor&&actor===currentUser?.id)return;
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{
+   const modal=$("modal");
+   if(modal?.dataset?.romanoServiceDetail==="1"&&window.__romanoServiceCollabId===serviceId){
+    viewService(serviceId);
+   }
+  },700);
+ };
+ window.__romanoServiceCollabChannel=sb.channel("romano-service-collab-"+serviceId)
+  .on("postgres_changes",{event:"*",schema:"public",table:"occurrences",filter:"service_id=eq."+serviceId},refresh)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"property_media",filter:"service_id=eq."+serviceId},refresh)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"service_media",filter:"service_id=eq."+serviceId},refresh)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"service_events",filter:"service_id=eq."+serviceId},refresh)
+  .on("postgres_changes",{event:"*",schema:"public",table:"cleaning_service_timers",filter:"service_id=eq."+serviceId},refresh)
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"services",filter:"id=eq."+serviceId},refresh)
+  .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("ROMANO: colaboração em tempo real indisponível para o serviço",serviceId,status)});
+}
 async function viewService(id){
  openModal("Ficha del servicio",'<div class="notice">Cargando ficha del servicio…</div>');
  const serviceModal=$("modal");if(serviceModal)serviceModal.dataset.romanoServiceDetail="1";
@@ -4575,6 +4602,7 @@ const approvalQ=await romanoRoleQuery(sb.from('service_client_approvals').select
   '<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Dispatch</h3><span class="pill">5 min</span></div>'+
  (x.assigned_employee_id?'<div class="notice" style="margin-bottom:10px"><strong>👤 Designado:</strong> '+esc(actorNames[x.assigned_employee_id]||"Funcionario/Técnico")+(["on_the_way","in_progress","completed","supervision_pending","supervised","approved"].includes(x.status)?"<br><small>✓ El profesional aceptó el servicio.</small>":"<br><small>⏳ Designación enviada · pendiente de aceptación.</small>")+'</div>':"")+
  (Object.values(dispatchData.reduce((acc,d)=>{const k=d.employee_id||d.id;if(!acc[k]||new Date(d.created_at||d.expires_at||0)>new Date(acc[k].created_at||acc[k].expires_at||0))acc[k]=d;return acc;},{})).map(d=>'<div class="line"><span><strong>'+esc(actorNames[d.employee_id]||"Funcionario/Técnico")+'</strong><br><small>'+esc(d.response||"pendiente")+' · '+esc(d.distance_m?Math.round(d.distance_m)+" m":"distancia no disponible")+'</small></span><span>'+esc(d.expires_at?new Date(d.expires_at).toLocaleTimeString("es-ES"):"—")+'</span></div>').join("")||'<div class="empty">Sin intentos.</div>')+'</div></div><div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Historial · quién creó y modificó</h3></div>'+renderServiceAudit(auditRows,actorNames)+'</div><div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>'+mediaTitle+'</h3><div class="muted">'+(mediaData.filter(m=>["photo","video"].includes(m.media_type)).length)+' evidencias · '+mediaHint+'</div></div></div>'+( ["admin","supervisor"].includes(role()) && isCleaningServiceType(x.service_type) ? '<div class="actions" style="margin:10px 0"><button class="btn" type="button" onclick="openServiceMediaGallery(\''+x.id+'\')">▦ Ver todas as evidências</button><button class="btn gold" type="button" onclick="shareServicePhotosWhatsApp(\''+x.id+'\',\''+esc(client?.name||'Cliente')+'\',\''+esc(client?.phone||'')+'\',\''+esc(x.code||'')+'\')">↗ Enviar fotos no WhatsApp</button></div>' : '')+'<input type="file" id="serviceMediaFile" multiple accept="image/*,video/*" onchange="uploadServiceMedia(&#39;'+x.id+'&#39;)" style="display:none"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><label for="serviceMediaFile" class="btn gold" style="cursor:pointer">📷 Seleccionar todas las fotos / vídeos</label><span class="muted">'+(mediaData.filter(m=>m.media_type==="photo").length)+' fotos · '+(mediaData.filter(m=>["photo","video"].includes(m.media_type)).length)+' evidencias</span></div>'+((role()==="maintenance_technician")?'<div class="notice" style="margin-bottom:10px">📷 Para finalizar, añada y guarde al menos 5 fotos/vídeos del trabajo en “Añadir fotos / vídeos”. Los archivos de “Faturas, notas y comprobantes” son documentos separados y no cuentan como evidencia del trabajo.</div>':"")+renderTechnicianFinishButton(x)+'</div>'+(!["employee","maintenance_technician"].includes(role())?'<div class="panel" style="margin-top:12px"><div class="panel-head"><h3>Arquivo permanente deste serviço</h3><span class="pill">'+archiveData.length+' ficheiro(s)</span></div>'+serviceArchiveHtml+'</div>':""));
+  startServiceCollaborationRealtime(id);
  }catch(err){
    const msg=err?.message||String(err||"No se pudo cargar la ficha del servicio.");
    const modalBody=$("modalBody");
