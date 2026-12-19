@@ -4422,7 +4422,8 @@ function renderServiceOccurrenceForm(service,linenItems=[]){
  const allowedStatuses=["scheduled","on_the_way","in_progress","paused","supervision_pending","completed","approved","supervised"];
  // Funcionários com acesso à ficha do serviço podem registar ocorrências durante o ciclo operacional; não bloquear por estados de atribuição/aceitação.
  const statusAllowed=currentRole==="employee"?!["cancelled","rejected"].includes(String(service.status||"").toLowerCase()):allowedStatuses.includes(service.status);
- if(!cleaning||!allowed||!statusAllowed)return "";
+ // No perfil employee, employee_service_detail já valida que o serviço pertence à equipa e não é manutenção.
+ if((!cleaning&&currentRole!=="employee")||!allowed||!statusAllowed)return "";
  window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price||0),tax:x.tax_included===true,unit:x.unit||"unidad"}));
  return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Ocorrência de roupa</h3><div class="muted">Registe roupa extra ou roupa danificada neste serviço. Os valores seguem o catálogo.</div></div></div>'+
  '<form class="rpc-occ-form" data-tax-rate="'+(service.tax_country==="PT"?23:21)+'" onsubmit="saveServiceOccurrence(event,&#39;'+service.id+'&#39;,&#39;'+service.property_id+'&#39;)">'+
