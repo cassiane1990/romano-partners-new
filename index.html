@@ -4345,7 +4345,7 @@ async function renderServiceOccurrenceHistory(serviceId){
 }
 function serviceOccurrenceCatalogRows(kind){
  const rows=window.__romanoOccurrenceLinenCatalog||[];
- return rows.filter(x=>kind==="extra"?/^(UNIT_|PIECE-)/i.test(x.code||[]):/^R\.D /i.test(x.code||""));
+ return rows.filter(x=>kind==="extra"?/^(UNIT_|PIECE-)/i.test(x.code||[]):/^R[\s._-]*D[\s._-]*/i.test(String(x.code||"").trim()));
 }
 function serviceOccurrenceItemRowHtml(kind="extra"){
  const items=serviceOccurrenceCatalogRows(kind);
