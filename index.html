@@ -2850,10 +2850,13 @@ async function getPremiumDashboardData(){
  if(r==="employee"||r==="maintenance_technician")sq=sq.eq("assigned_employee_id",currentUser.id);
  else if(["admin","supervisor"].includes(r)){sq=sq.eq("company_id",currentProfile.company_id);pq=pq.eq("company_id",currentProfile.company_id)}
  if(r==="maintenance_technician")pq=pq.in("id",[]);
+ const supervisorMode=r==="supervisor";
+ // No perfil Supervisor, consultas secundárias nunca podem prender o painel.
+ // Cada bloco tem limite próprio e falha isoladamente, mantendo os dados que conseguiram carregar.
  const [sr,pr,nr]=await Promise.all([
-  romanoRoleQuery(sq,"Carregamento dos serviços do painel").catch(e=>({data:[],error:e})),
-  romanoRoleQuery(pq,"Carregamento das propriedades do painel").catch(e=>({data:[],error:e})),
-  romanoRoleQuery(sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null).limit(100),"Carregamento das notificações",5000).catch(e=>({data:[],error:e}))
+  romanoRoleQuery(sq,"Carregamento dos serviços do painel",supervisorMode?4500:12000).catch(e=>({data:[],error:e})),
+  romanoRoleQuery(pq,"Carregamento das propriedades do painel",supervisorMode?3500:12000).catch(e=>({data:[],error:e})),
+  romanoRoleQuery(sb.from("notifications").select("id").eq("recipient_id",currentUser.id).is("read_at",null).limit(100),"Carregamento das notificações",supervisorMode?2200:5000).catch(e=>({data:[],error:e}))
  ]);
  let services=sr.data||[],properties=pr.data||[];
  if(r==="maintenance_technician"){services=services.filter(s=>privateMaintenanceServiceType(s.service_type));const pids=[...new Set(services.map(s=>s.property_id).filter(Boolean))];if(pids.length){const pp=await romanoRoleQuery(sb.from("properties").select("id,name,code,photo_url,city,address,property_type,client_id").in("id",pids).limit(100),"Carregamento das propriedades dos serviços");properties=pp.data||[]}}
@@ -2879,6 +2882,9 @@ function romanoDailyVerse(){
  const ptVerses=[["Tudo posso naquele que me fortalece.","Filipenses 4:13"],["Entrega o teu caminho ao Senhor; confia nele, e Ele agirá.","Salmos 37:5"],["O Senhor é o meu pastor; nada me faltará.","Salmos 23:1"],["Tudo o que fizerem, façam de todo o coração, como para o Senhor.","Colossenses 3:23"],["Sê forte e corajoso; o Senhor teu Deus estará contigo.","Josué 1:9"],["A bondade e o amor me acompanharão todos os dias da minha vida.","Salmos 23:6"],["O Senhor te abençoe e te guarde.","Números 6:24"],["Com Deus faremos proezas.","Salmos 60:12"],["O amor é paciente, o amor é bondoso.","1 Coríntios 13:4"],["Confia no Senhor de todo o teu coração.","Provérbios 3:5"],["O Senhor é a minha luz e a minha salvação.","Salmos 27:1"],["Não nos cansemos de fazer o bem.","Gálatas 6:9"]]; const enVerses=[["I can do all things through Christ who strengthens me.","Philippians 4:13"],["Commit your way to the Lord; trust in him and he will act.","Psalm 37:5"],["The Lord is my shepherd; I shall not want.","Psalm 23:1"],["Whatever you do, work at it with all your heart, as working for the Lord.","Colossians 3:23"],["Be strong and courageous. The Lord your God is with you.","Joshua 1:9"],["Surely goodness and love will follow me all the days of my life.","Psalm 23:6"],["The Lord bless you and keep you.","Numbers 6:24"],["With God we will gain the victory.","Psalm 60:12"],["Love is patient, love is kind.","1 Corinthians 13:4"],["Trust in the Lord with all your heart.","Proverbs 3:5"],["The Lord is my light and my salvation.","Psalm 27:1"],["Let us not grow weary of doing good.","Galatians 6:9"]]; const translated=romanoLang()==="pt"?ptVerses[day%ptVerses.length]:romanoLang()==="en"?enVerses[day%enVerses.length]:v; return {text:translated[0],reference:translated[1]};
 }
 async function renderPremiumDashboard(){
+ const supervisorMode=role()==="supervisor";
+ // Mostrar imediatamente uma superfície utilizável; a rede não bloqueia a navegação.
+ if(supervisorMode)$("content").innerHTML='<div class="rpc-home"><div class="panel" style="padding:20px"><strong>ROMANO PARTNERS · Supervisão</strong><p class="muted" style="margin:8px 0 0">A preparar o painel operacional. Pode continuar a navegar pelas áreas do menu.</p><div class="muted" style="margin-top:12px">A carregar apenas os dados essenciais…</div></div></div>';
  const d=await getPremiumDashboardData(), roleLabel=roleNames[d.role]||d.role, first=d.services[0];
  const propertyMap=Object.fromEntries(d.properties.map(p=>[p.id,p]));
  const serviceRows=d.services.slice(0,6).map(s=>{
