@@ -4314,21 +4314,28 @@ function renderServiceFinancialHistory(x){
  '<div class="muted" style="margin-top:8px">Os valores apresentados são os guardados no registo do serviço. Roupa extra e roupa danificada são adicionadas automaticamente ao total pelo preço e quantidade do catálogo.</div></div>';
 }
 async function renderServiceOccurrenceHistory(serviceId){
- const q=await sb.from("occurrences").select("id,category,priority,description,status,created_at,created_by").eq("company_id",currentProfile.company_id).eq("service_id",serviceId).order("created_at",{ascending:false}).limit(20);
- if(q.error)return '<div class="panel"><div class="msg">Não foi possível carregar as ocorrências: '+esc(q.error.message)+'</div></div>';
+ const q=await romanoRoleQuery(sb.from("occurrences").select("id,category,priority,description,status,created_at,created_by").eq("company_id",currentProfile.company_id).eq("service_id",serviceId).order("created_at",{ascending:false}).limit(12),"Carregamento das ocorrências do serviço",4000);
+ if(q.error)return '<div class="panel"><div class="msg">Histórico de ocorrências indisponível neste momento. A ficha do serviço continua disponível.</div></div>';
  const rows=q.data||[];
- const mq=rows.length?await sb.from("property_media").select("id,occurrence_id,media_type,file_name,storage_path,created_at").eq("company_id",currentProfile.company_id).in("occurrence_id",rows.map(x=>x.id)).order("created_at",{ascending:true}).limit(40):{data:[]};
+ const mq=rows.length?await romanoRoleQuery(sb.from("property_media").select("id,occurrence_id,media_type,file_name,storage_path,created_at").eq("company_id",currentProfile.company_id).in("occurrence_id",rows.map(x=>x.id)).order("created_at",{ascending:true}).limit(24),"Carregamento das fotos das ocorrências",3000):{data:[]};
  const media=mq.data||[];
- const cards=await Promise.all(rows.map(async occ=>{
+ const paths=[...new Set(media.map(m=>m.storage_path).filter(Boolean))];
+ let urls={};
+ if(paths.length){
+  try{
+   const signed=await romanoRoleQuery(sb.storage.from("property-media").createSignedUrls(paths,600),"Preparação das fotografias",3000);
+   urls=Object.fromEntries((signed.data||[]).map(x=>[x.path,x.signedUrl||""]));
+  }catch(err){console.warn("ROMANO: pré-visualização de fotos adiada:",err)}
+ }
+ const cards=rows.map(occ=>{
   const files=media.filter(m=>m.occurrence_id===occ.id);
-  const previews=await Promise.all(files.map(async m=>{
-   const signed=await sb.storage.from("property-media").createSignedUrl(m.storage_path,600),url=signed.data?.signedUrl||"",video=m.media_type==="video";
-   return '<div style="min-width:110px;max-width:180px;border:1px solid #eadcc7;border-radius:12px;padding:7px;background:#fff"><a href="'+esc(url)+'" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none">'+(video?'<video controls playsinline preload="metadata" src="'+esc(url)+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px"></video>':'<img loading="lazy" src="'+esc(url)+'" alt="'+esc(m.file_name||"Evidência")+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px">')+'<small style="display:block;overflow-wrap:anywhere;margin-top:5px">'+(video?"🎥 ":"📷 ")+esc(m.file_name||"Ficheiro")+'</small></a></div>';
-  }));
-  const kind=String(occ.description||"Ocorrência").split(" — ")[0];
-  return '<article style="border:1px solid #eadcc7;border-radius:15px;padding:14px;margin:10px 0;background:#fffdf9"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>'+esc(kind)+'</b><span class="pill">'+esc(occ.status||"open")+'</span></div><div class="muted" style="font-size:12px;margin:5px 0 8px">'+esc(new Date(occ.created_at).toLocaleString("pt-PT"))+' · '+esc(occ.category||"damage")+'</div><div style="white-space:pre-wrap">'+esc(occ.description||"Sem descrição")+'</div>'+(previews.length?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+previews.join("")+'</div>':'<div class="muted" style="margin-top:8px">Sem fotografias ou vídeos anexados.</div>')+'</article>';
- }));
- return '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Ocorrências e roupa danificada</h3><div class="muted">Registos reais deste serviço, separados do estado da limpeza.</div></div><span class="pill">'+rows.length+' ocorrência(s)</span></div>'+(cards.join("")||'<div class="empty">Ainda não existem ocorrências neste serviço.</div>')+'</div>';
+  const previews=files.map(m=>{
+   const url=urls[m.storage_path]||"",video=m.media_type==="video";
+   return '<div style="min-width:110px;max-width:180px;border:1px solid #eadcc7;border-radius:12px;padding:7px;background:#fff">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="display:block;color:inherit;text-decoration:none">':'<div>')+(video?'<video controls playsinline preload="none" src="'+esc(url)+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px"></video>':'<img loading="lazy" decoding="async" src="'+esc(url)+'" alt="'+esc(m.file_name||"Evidência")+'" style="width:100%;height:100px;object-fit:cover;border-radius:8px">')+'<small style="display:block;overflow-wrap:anywhere;margin-top:5px">'+(video?"🎥 ":"📷 ")+esc(m.file_name||"Ficheiro")+'</small>'+(url?'</a>':'</div>')+'</div>';
+  });
+  return '<article style="border:1px solid #eadcc7;border-radius:15px;padding:14px;margin:10px 0;background:#fffdf9"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>'+esc(String(occ.description||"Ocorrência").split(" — ")[0])+'</b><span class="pill">'+esc(occ.status||"open")+'</span></div><div class="muted" style="font-size:12px;margin:5px 0 8px">'+esc(new Date(occ.created_at).toLocaleString("pt-PT"))+' · '+esc(occ.category||"damage")+'</div><div style="white-space:pre-wrap">'+esc(occ.description||"Sem descrição")+'</div>'+(previews.length?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px">'+previews.join("")+'</div>':'<div class="muted" style="margin-top:8px">Sem fotografias ou vídeos anexados.</div>')+'</article>';
+ });
+ return '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Ocorrências e roupa danificada</h3><div class="muted">Registos reais deste serviço.</div></div><span class="pill">'+rows.length+' ocorrência(s)</span></div>'+(cards.join("")||'<div class="empty">Ainda não existem ocorrências neste serviço.</div>')+'</div>';
 }
 function serviceOccurrenceCatalogRows(kind){
  const rows=window.__romanoOccurrenceLinenCatalog||[];
@@ -4521,7 +4528,7 @@ async function viewService(id){
  const clientAdvanceButton=canClientAdvance?'<div class="notice" style="margin-top:12px"><strong>¿Necesita este servicio antes?</strong><br>Puede solicitar un adelanto para este apartamento. El supervisor y el administrador recibirán una alerta visul y sonora para decidir.</div><div class="actions"><button class="btn gold" onclick="requestServiceAdvance(\''+x.id+'\')">⚡ Cambiar horario de check-in</button></div>':"";
  
 const timerPanelHtml=await romanoRoleQuery(renderCleaningTimerPanel(x,id),"Carregamento do cronómetro do serviço");
-const occurrenceHistoryHtml=await romanoRoleQuery(renderServiceOccurrenceHistory(id),"Carregamento das ocorrências do serviço");
+const occurrenceHistoryHtml=await renderServiceOccurrenceHistory(id).catch(err=>{console.warn("ROMANO: histórico de ocorrências não bloqueou a ficha:",err);return '<div class="panel"><div class="muted">O histórico de ocorrências está temporariamente indisponível. Pode continuar a utilizar a ficha do serviço.</div></div>'});
 const damagedLinenQ=await romanoRoleQuery(sb.from("service_catalog").select("id,code,name,price,active,tax_included,unit").eq("company_id",currentProfile.company_id).eq("category","linen").eq("active",true).order("code"),"Carregamento do catálogo de roupa danificada");
 const damagedLinenItems=damagedLinenQ.data||[];
 const occurrenceFormHtml=renderServiceOccurrenceForm(x,damagedLinenItems);
