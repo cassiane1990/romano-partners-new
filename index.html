@@ -4419,7 +4419,7 @@ function renderServiceOccurrenceForm(service,linenItems=[]){
  // A ficha já passou pela autorização do RPC de acesso ao serviço; membros da equipa
  // podem registar roupa danificada mesmo quando não são o responsável individual.
  const allowed=["admin","supervisor"].includes(currentRole)||(currentRole==="employee"&&cleaning);
- const allowedStatuses=["on_the_way","in_progress","paused","supervision_pending","completed","approved","supervised"];
+ const allowedStatuses=["scheduled","on_the_way","in_progress","paused","supervision_pending","completed","approved","supervised"];
  if(!cleaning||!allowed||!allowedStatuses.includes(service.status))return "";
  window.__romanoOccurrenceLinenCatalog=(linenItems||[]).filter(x=>x.active!==false&&x.price!=null).map(x=>({code:String(x.code||"").trim().toUpperCase(),name:x.name||x.code,price:Number(x.price||0),tax:x.tax_included===true,unit:x.unit||"unidad"}));
  return '<div class="panel rpc-occ-panel"><div class="panel-head"><div><h3>Ocorrência de roupa</h3><div class="muted">Registe roupa extra ou roupa danificada neste serviço. Os valores seguem o catálogo.</div></div></div>'+
