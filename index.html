@@ -8698,15 +8698,10 @@ function masterExtraLinenBase(items,typologyCode){
 }
 function masterLinenRows(){
  const rows=[],isAlehost=($("mpClient")?.value||"")==="9ea22348-9d61-47dc-89b0-c0dfbd5fc56a";
- const code=String($("mpCleaning")?.value||"");
- if(isAlehost){
-  const count=code.startsWith("T3-")?3:code.startsWith("T2-")?2:code==="T1-1B"?1:0;
-  if(count){const catalogPrice=romanoLinenCatalogPrice("DOUBLE",null);rows.push({category:"ropa",code:"PACK_D001",name:"Pack extra · cama casal · sin IVA",quantity:count,unit_price:catalogPrice==null?0:catalogPrice,tax:false,invalid:catalogPrice==null,detail:catalogPrice==null?"Precio no encontrado en el catálogo · confirmar antes de cobrar":"Precio sincronizado con Catálogo Pack de Ropa Extra · precio sin IVA · ALEHOST"});}
- }else{
-  const single=masterSelectedQty("LINEN_SINGLE"),king=masterSelectedQty("LINEN_KING");
-  if(single)rows.push({category:"ropa",code:"SINGLE",name:"Pack cama individual 90×200",quantity:single,unit_price:romanoLinenCatalogPrice("SINGLE",15.57),tax:false});
-  if(king)rows.push({category:"ropa",code:"KING",name:"Pack cama doble / King 180×200",quantity:king,unit_price:romanoLinenCatalogPrice("KING",16.87),tax:false});
- }
+ const single=masterSelectedQty("LINEN_SINGLE"),double=masterSelectedQty("LINEN_KING");
+ const singleCode=isAlehost?"PACK_S001":"SINGLE",doubleCode=isAlehost?"PACK_D001":"KING";
+ if(single)rows.push({category:"ropa",code:singleCode,name:"Pack cama individual 90×200 · sin IVA",quantity:single,unit_price:romanoLinenCatalogPrice(isAlehost?"INDIVIDUAL":"SINGLE",isAlehost?null:15.57),tax:false,invalid:romanoLinenCatalogPrice(isAlehost?"INDIVIDUAL":"SINGLE",isAlehost?null:15.57)==null,detail:isAlehost?"Precio sincronizado con Catálogo Pack de Ropa Extra · ALEHOST":"Precio del catálogo de ropa"});
+ if(double)rows.push({category:"ropa",code:doubleCode,name:"Pack cama casal / King · sin IVA",quantity:double,unit_price:romanoLinenCatalogPrice(isAlehost?"DOUBLE":"KING",isAlehost?null:16.87),tax:false,invalid:romanoLinenCatalogPrice(isAlehost?"DOUBLE":"KING",isAlehost?null:16.87)==null,detail:isAlehost?"Precio sincronizado con Catálogo Pack de Ropa Extra · ALEHOST":"Precio del catálogo de ropa"});
  const sofaType=$("mpSofaType")?.value||"none",sofaQty=masterSelectedQty("SOFA_BED");
  if(sofaType!=="none"&&sofaQty){const sofaCode=sofaType==="single"?"SOFA-S":"SOFA-K";rows.push({category:"ropa",code:sofaCode,name:sofaType==="single"?"Sofá-cama individual extra":"Sofá-cama doble / casal extra",quantity:sofaQty,unit_price:romanoLinenCatalogPrice(sofaCode,sofaType==="single"?15.57:16.87),tax:false,detail:"Pack extra sujeito a desconto de 3%"});}
  document.querySelectorAll(".mpLinenEntryRow").forEach(row=>{
@@ -8755,21 +8750,20 @@ function masterLoadPropertyBeds(){
  const selected=masterSelectedCleaning(),code=String(selected.opt?.code||"").toUpperCase();
  const typologyMatch=code.match(/^T(\d+)/),bedroomCount=typologyMatch?Math.max(1,Number(typologyMatch[1])):null;
  const isAlehost=($("mpClient")?.value||"")==="9ea22348-9d61-47dc-89b0-c0dfbd5fc56a";
- const bedRow=$("mpBedQuantityRow"),bedNotice=$("mpBedQuantityNotice");if(bedRow)bedRow.style.display=isAlehost?"none":"";if(bedNotice)bedNotice.style.display=isAlehost?"none":"";
+ const bedRow=$("mpBedQuantityRow"),bedNotice=$("mpBedQuantityNotice");if(bedRow)bedRow.style.display="";if(bedNotice)bedNotice.style.display="";
  const propertySingle=Math.max(0,Number(p.beds_single||0)),propertyDouble=Math.max(0,Number(p.beds_double||0));
- // Para ALEHOST a tipologia determina automaticamente a quantidade de packs: T1=1, T2=2, T3=3, etc.
- let singleCount=isAlehost?0:propertySingle,doubleCount=isAlehost?(bedroomCount||0):propertyDouble;
+ // Mesma regra para todos os clientes: usa a composição real do imóvel; se não estiver preenchida, completa pela tipologia.
+ let singleCount=propertySingle,doubleCount=propertyDouble;
  if(bedroomCount!==null&&singleCount+doubleCount>bedroomCount){
    let remaining=bedroomCount;
-   doubleCount=Math.min(propertyDouble,remaining);remaining-=doubleCount;
-   singleCount=Math.min(propertySingle,remaining);
+   singleCount=Math.min(propertySingle,remaining);remaining-=singleCount;
+   doubleCount=Math.min(propertyDouble,remaining);
  }else if(bedroomCount!==null&&singleCount+doubleCount<bedroomCount){
-   // Só completa até ao número de quartos quando a composição registada é inferior.
-   const missing=bedroomCount-singleCount-doubleCount;
-   doubleCount+=missing;
+   doubleCount+=bedroomCount-singleCount-doubleCount;
  }
- if(single){single.value=String(singleCount);single.disabled=isAlehost}if(double){double.value=String(doubleCount);double.disabled=isAlehost}
- if(isAlehost){const kitchen=document.querySelector("[data-qty='KITCHEN']"),shampoo=document.querySelector("[data-qty='SHAMPOO']");if(kitchen)kitchen.value="1";if(shampoo)shampoo.value=String(bedroomCount||0);}
+ if(single){single.value=String(singleCount);single.disabled=false}if(double){double.value=String(doubleCount);double.disabled=false}
+ const kitchen=document.querySelector("[data-qty='KITCHEN']"),shampoo=document.querySelector("[data-qty='SHAMPOO']");
+ if(kitchen)kitchen.value="1";if(shampoo)shampoo.value=String(bedroomCount||singleCount+doubleCount||0);
  masterRecalc();masterLoadPropertyInstructions()
 }
 async function renderPropertyInstructions(boxId,propertyId){const box=$(boxId);if(!box)return;if(!propertyId){box.innerHTML="<div class='muted'>Selecione um imóvel para ver as instruções.</div>";return}let p=(demoMode?DEMO_PROPERTIES:(window.__mpProps||[])).find(x=>x.id===propertyId)||null;if(!demoMode){const q=await sb.from("properties").select("id,name,code,address,postal_code,city,country,key_location,key_deposit_address,key_deposit_code,exterior_door_code,entry_instructions,latitude,longitude,beds_single,beds_double").eq("id",propertyId).maybeSingle();if(q.error){box.innerHTML="<div class='muted'>Não foi possível carregar as instruções do imóvel.</div>";return}p=q.data||p}if(!p){box.innerHTML="<div class='muted'>Imóvel não encontrado.</div>";return}const rows=[["Localização das chaves",p.key_location],["Morada do depósito das chaves",p.key_deposit_address],["Código do depósito",p.key_deposit_code],["Código da porta exterior",p.exterior_door_code],["Instruções para entrega/retirada das chaves",p.entry_instructions],["Morada",p.address],["Código postal",p.postal_code],["Cidade",p.city],["País",p.country],["Camas individuais",p.beds_single],["Camas duplas/King",p.beds_double]];box.innerHTML="<div class='panel-head'><h3 style='margin:0'>Instruções do imóvel · "+esc(p.name||"Imóvel")+"</h3><span class='pill'>"+esc(p.code||"")+"</span></div>"+rows.filter(r=>r[1]!==null&&r[1]!==undefined&&String(r[1]).trim()!=="").map(r=>"<div class='line-item' style='align-items:flex-start'><span>"+esc(r[0])+"</span><b style='text-align:right;white-space:pre-wrap'>"+esc(String(r[1]))+"</b></div>").join("")+"<div class='muted' style='margin-top:8px'>"+(rows.some(r=>r[1]!==null&&r[1]!==undefined&&String(r[1]).trim()!=="")?"Dados carregados da ficha do imóvel.":"Ainda não há instruções preenchidas nesta ficha.")+"</div>"}
