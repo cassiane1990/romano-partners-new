@@ -4845,7 +4845,7 @@ async function renderCleaningTimerPanel(service,id){
   if(timer.status==="finished"&&worker&&service.status!=="supervision_pending")html+='<div class="actions"><button class="btn gold" onclick="requestCleaningSupervision(\''+id+'\')">SOLICITAR SUPERVISÃO</button></div>';
   startCleaningTimerTicker(timer);
  }else{
-  html+='<div class="notice">T1: 35 min (1 persona) / 25 min (2 o más). T2: 45 / 30 min. T3: 60 / 40 min.</div>';
+  html+='<div class="notice">T1: 35 min (1 persona) / 25 min (2 o más). T2: 45 / 30 min. T3: 60 / 40 min. T4: 80 / 40 min. T5: 80 / 40 min.</div>';
   if(worker&&["on_the_way","in_progress"].includes(service.status))html+='<div class="actions"><button class="btn gold" onclick="startCleaningTimer(\''+id+'\')">INICIAR CRONÓMETRO</button></div>';
  }
  if(requests.length){
